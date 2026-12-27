@@ -1,55 +1,55 @@
 {
-    "generatedAt":  "2026-12-27T09:33:41+08:00",
-    "rawTotal":  2825,
-    "dedupedTotal":  2630,
-    "mergedDuplicates":  195,
+    "generatedAt":  "2026-12-27T20:40:40+00:00",
+    "rawTotal":  2401,
+    "dedupedTotal":  2254,
+    "mergedDuplicates":  147,
     "byType":  {
-                   "tech_enforcement":  591,
-                   "parking_tech":  47,
-                   "red_light":  233,
-                   "speed":  1716,
-                   "section_speed":  43
+                   "tech_enforcement":  334,
+                   "parking_tech":  37,
+                   "red_light":  112,
+                   "speed":  1747,
+                   "section_speed":  24
                },
     "byRoadLevel":  {
-                        "elevated":  280,
-                        "tunnel":  58,
-                        "surface":  2228,
-                        "ramp":  33,
-                        "bridge":  31
+                        "elevated":  266,
+                        "tunnel":  57,
+                        "surface":  1871,
+                        "ramp":  32,
+                        "bridge":  28
                     },
     "byCity":  {
-                   "金門縣":  45,
-                   "國道六號":  4,
-                   "新北市":  306,
-                   "高雄市":  350,
-                   "國道五號":  20,
-                   "澎湖縣":  36,
-                   "國道八號":  2,
-                   "國道一號":  77,
-                   "苗栗縣":  66,
-                   "花蓮縣":  36,
-                   "屏東縣":  105,
-                   "國道十號":  4,
-                   "國道":  10,
-                   "臺南市":  136,
-                   "國道3甲":  1,
-                   "雲林縣":  104,
-                   "新竹市":  102,
-                   "南投縣":  31,
-                   "臺東縣":  18,
                    "國道三號":  51,
-                   "宜蘭縣":  75,
                    "基隆市":  78,
-                   "臺北市":  191,
-                   "桃園市":  272,
-                   "彰化縣":  104,
-                   "嘉義市":  13,
-                   "新竹縣":  85,
+                   "臺東縣":  17,
+                   "南投縣":  29,
                    "國道四號":  3,
-                   "嘉義縣":  28,
-                   "臺2已線":  1,
+                   "花蓮縣":  36,
+                   "新北市":  306,
+                   "苗栗縣":  66,
+                   "臺北市":  191,
+                   "國道五號":  20,
+                   "臺中市":  192,
+                   "國道八號":  2,
+                   "桃園市":  272,
+                   "新竹市":  69,
+                   "新竹縣":  62,
+                   "國道一號":  77,
+                   "高雄市":  126,
+                   "雲林縣":  104,
+                   "澎湖縣":  33,
+                   "宜蘭縣":  75,
+                   "彰化縣":  104,
+                   "國道六號":  4,
+                   "金門縣":  45,
+                   "國道":  10,
+                   "屏東縣":  96,
                    "國道二號":  5,
-                   "臺中市":  271
+                   "嘉義縣":  26,
+                   "國道3甲":  1,
+                   "臺2已線":  1,
+                   "國道十號":  4,
+                   "嘉義市":  13,
+                   "臺南市":  136
                },
     "sources":  [
                     {
@@ -112,57 +112,57 @@
                         "id":  "hsinchucity_tech_178144",
                         "datasetId":  "178144",
                         "name":  "新竹市 - 科技執法點位資訊",
-                        "status":  "OK",
-                        "count":  34,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "hsinchucounty_tech_109336",
                         "datasetId":  "109336",
                         "name":  "新竹縣 - 固定式科學儀器執法設備",
-                        "status":  "OK",
-                        "count":  21,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "hsinchucounty_section_172950",
                         "datasetId":  "172950",
                         "name":  "新竹縣 - 區間平均速率裝置",
-                        "status":  "OK",
-                        "count":  2,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "hsinchucounty_parking_173210",
                         "datasetId":  "173210",
                         "name":  "新竹縣 - 違規停車自動執法設備",
-                        "status":  "OK",
-                        "count":  4,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "taichung_tech_170673",
                         "datasetId":  "170673",
                         "name":  "臺中市 - 科技執法取締地點",
-                        "status":  "OK",
-                        "count":  81,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"The operation has timed out\""
                     },
                     {
                         "id":  "taichung_section_172725",
                         "datasetId":  "172725",
                         "name":  "臺中市 - 區間平均速率執法",
-                        "status":  "OK",
-                        "count":  3,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"The operation has timed out\""
                     },
                     {
                         "id":  "taichung_mobile_170672",
                         "datasetId":  "170672",
                         "name":  "臺中市 - 移動式測速常出沒點",
-                        "status":  "OK",
+                        "status":  "FAILED",
                         "count":  0,
-                        "error":  ""
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"The operation has timed out\""
                     },
                     {
                         "id":  "changhua_tech_172905",
@@ -184,17 +184,17 @@
                         "id":  "nantou_section_171261",
                         "datasetId":  "171261",
                         "name":  "南投縣 - 區間平均速率執法設備",
-                        "status":  "OK",
-                        "count":  2,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"The remote name could not be resolved: \u0027data.nantou.gov.tw\u0027\""
                     },
                     {
                         "id":  "nantou_tech_176021",
                         "datasetId":  "176021",
                         "name":  "南投縣 - 科技執法禁駛路段設備",
-                        "status":  "OK",
-                        "count":  2,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"The remote name could not be resolved: \u0027data.nantou.gov.tw\u0027\""
                     },
                     {
                         "id":  "yunlin_tech_178357",
@@ -216,105 +216,105 @@
                         "id":  "chiayicounty_tech_178140",
                         "datasetId":  "178140",
                         "name":  "嘉義縣 - 固定式科技執法設置地點",
-                        "status":  "OK",
-                        "count":  13,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_redlight_169077",
                         "datasetId":  "169077",
                         "name":  "高雄市 - 租賃式闖紅燈科技執法",
-                        "status":  "OK",
-                        "count":  9,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_parking_169078",
                         "datasetId":  "169078",
                         "name":  "高雄市 - 科技執法違規停車監測",
-                        "status":  "OK",
-                        "count":  2,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_section_169081",
                         "datasetId":  "169081",
                         "name":  "高雄市 - 區間平均速率執法",
-                        "status":  "OK",
-                        "count":  6,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_intersection_176561",
                         "datasetId":  "176561",
                         "name":  "高雄市 - 115年路口科技執法監測",
-                        "status":  "OK",
-                        "count":  91,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_traffic_176558",
                         "datasetId":  "176558",
                         "name":  "高雄市 - 115年交通局建置科技執法",
-                        "status":  "OK",
-                        "count":  12,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_ped_176555",
                         "datasetId":  "176555",
                         "name":  "高雄市 - 115年不停讓行人科技執法",
-                        "status":  "OK",
-                        "count":  28,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_ped2_177827",
                         "datasetId":  "177827",
                         "name":  "高雄市 - 115年租賃式不停讓行人科技執法",
-                        "status":  "OK",
-                        "count":  7,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_lrt_176560",
                         "datasetId":  "176560",
                         "name":  "高雄市 - 115年輕軌沿線科技執法",
-                        "status":  "OK",
-                        "count":  78,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kaohsiung_restrict_176551",
                         "datasetId":  "176551",
                         "name":  "高雄市 - 115年限制車種違規駛入科技執法",
-                        "status":  "OK",
-                        "count":  10,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "pingtung_tech_159972",
                         "datasetId":  "159972",
                         "name":  "屏東縣 - 科技執法路段及項目",
-                        "status":  "OK",
-                        "count":  13,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "taitung_tech_179007",
                         "datasetId":  "179007",
                         "name":  "臺東縣 - 115年固定式照相暨科技執法",
-                        "status":  "OK",
-                        "count":  2,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "penghu_tech_172940",
                         "datasetId":  "172940",
                         "name":  "澎湖縣 - 科技執法地點",
-                        "status":  "OK",
-                        "count":  4,
-                        "error":  ""
+                        "status":  "FAILED",
+                        "count":  0,
+                        "error":  "Exception calling \"DownloadFile\" with \"2\" argument(s): \"Unable to connect to the remote server\""
                     },
                     {
                         "id":  "kinmen_section_178120",
