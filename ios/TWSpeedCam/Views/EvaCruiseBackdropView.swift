@@ -1,20 +1,21 @@
 import SwiftUI
 
-/// 新世紀福音戰士「初號機插入栓 (EVA-01 Entry Plug)」一般巡航背景。
-/// 零方格設計：透視八角深環 ＋ 雙向慢轉刻度 ＋ 慢速三軌同步率波形 ＋ 左側即時 GPS 訊號光條 ＋ 右側即時車速光條 ＋ 底部 MAGI 三核模組。
+/// 新世紀福音戰士「初號機 EVA-01 TEST TYPE」高辨識度一般巡航背景。
+/// 經典初號機配色：深機甲紫 (#230B44 / #7C3AED) × 螢光初號機綠 (#34F57A) × 肩甲橘 (#FB923C)。
+/// 零方格設計：八角裝甲深度框 ＋ 慢速三軌同步波形 ＋ 左側真實 GPS 精度光條 ＋ 右側車速光條 ＋ 底部中央 MAGI 三核方塊。
 struct EvaCruiseBackdropView: View {
     let speedKmh: Int
     let speedLimitKmh: Int?
     let gpsAccuracyMeters: Double?
     let isBarometerActive: Bool
     let hasOsmLimit: Bool
+    let ringRadius: CGFloat
 
-    private let emerald = Color(red: 0.06, green: 0.72, blue: 0.50)
-    private let mint = Color(red: 0.20, green: 0.83, blue: 0.60)
-    private let violet = Color(red: 0.66, green: 0.33, blue: 0.97)
-    private let sky = Color(red: 0.22, green: 0.74, blue: 0.97)
+    private let evaGreen  = Color(red: 0.22, green: 0.96, blue: 0.48) // 初號機螢光綠
+    private let evaPurple = Color(red: 0.62, green: 0.28, blue: 1.00) // 初號機機甲紫
+    private let evaDeep   = Color(red: 0.14, green: 0.05, blue: 0.28) // 初號機裝甲深紫底
+    private let evaOrange = Color(red: 0.99, green: 0.56, blue: 0.18) // 肩甲警示橘點綴
 
-    /// 將 GPS 精度轉換成 0~10 格（±5m 以內滿 10 格，±50m 以上 2 格）
     private var gpsBarCount: Int {
         guard let acc = gpsAccuracyMeters, acc > 0 else { return 6 }
         if acc <= 6 { return 10 }
@@ -25,7 +26,6 @@ struct EvaCruiseBackdropView: View {
         return 3
     }
 
-    /// 將目前車速轉換成 0~10 格（有速限時以速限*1.15為滿格，否則以 120 km/h 為滿格）
     private var speedBarCount: Int {
         let cap = Double(speedLimitKmh.map { max(60, Int(Double($0) * 1.15)) } ?? 120)
         let ratio = min(1.0, max(0.0, Double(speedKmh) / cap))
@@ -34,81 +34,92 @@ struct EvaCruiseBackdropView: View {
 
     var body: some View {
         ZStack {
-            // 1. 透視深度背景、八角插入栓深環、雙向慢轉刻度與慢速三軌同步率波形
+            // 1. 初號機機甲深紫底色 ＋ 動態裝甲線條 ＋ 慢速三軌同步波形
             TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { ctx, size in
                     let cx = size.width / 2
-                    let cy = size.height / 2
+                    let cy = size.height * 0.50 // 與中央時速圓環 100% 同心對齊
 
-                    // 柔光漸層
-                    let glowRect = CGRect(origin: .zero, size: size)
+                    // 濃郁初號機紫＋中心螢光綠光暈（在 OLED 實機上清楚呈現初號機機甲色調）
                     ctx.fill(
-                        Path(glowRect),
+                        Path(CGRect(origin: .zero, size: size)),
                         with: .radialGradient(
                             Gradient(colors: [
-                                emerald.opacity(0.14),
-                                violet.opacity(0.13),
-                                Color.clear
+                                evaGreen.opacity(0.20),
+                                evaPurple.opacity(0.32),
+                                evaDeep.opacity(0.92),
+                                Color(red: 0.05, green: 0.02, blue: 0.11)
                             ]),
                             center: CGPoint(x: cx, y: cy),
-                            startRadius: 10,
-                            endRadius: max(size.width, size.height) * 0.62
+                            startRadius: 12,
+                            endRadius: max(size.width, size.height) * 0.68
                         )
                     )
 
-                    // 四角放射透視線（取代方格）
+                    // 四角初號機裝甲斜切透視線
                     var persp = Path()
-                    persp.move(to: CGPoint(x: 0, y: 0)); persp.addLine(to: CGPoint(x: cx - 48, y: cy - 54))
-                    persp.move(to: CGPoint(x: size.width, y: 0)); persp.addLine(to: CGPoint(x: cx + 48, y: cy - 54))
-                    persp.move(to: CGPoint(x: 0, y: size.height)); persp.addLine(to: CGPoint(x: cx - 48, y: cy + 54))
-                    persp.move(to: CGPoint(x: size.width, y: size.height)); persp.addLine(to: CGPoint(x: cx + 48, y: cy + 54))
-                    ctx.stroke(persp, with: .color(violet.opacity(0.22)), lineWidth: 1.0)
+                    persp.move(to: CGPoint(x: 0, y: 0)); persp.addLine(to: CGPoint(x: cx - ringRadius * 0.72, y: cy - ringRadius * 0.72))
+                    persp.move(to: CGPoint(x: size.width, y: 0)); persp.addLine(to: CGPoint(x: cx + ringRadius * 0.72, y: cy - ringRadius * 0.72))
+                    persp.move(to: CGPoint(x: 0, y: size.height)); persp.addLine(to: CGPoint(x: cx - ringRadius * 0.72, y: cy + ringRadius * 0.72))
+                    persp.move(to: CGPoint(x: size.width, y: size.height)); persp.addLine(to: CGPoint(x: cx + ringRadius * 0.72, y: cy + ringRadius * 0.72))
+                    ctx.stroke(persp, with: .color(evaPurple.opacity(0.45)), lineWidth: 1.3)
 
-                    // 透視八角深環（緩慢呼吸）
-                    let breath1 = 0.25 + 0.22 * sin(t * 0.9)
-                    let breath2 = 0.22 + 0.18 * sin(t * 0.9 + 1.6)
-                    ctx.stroke(makeOctagonPath(cx: cx, cy: cy, rx: size.width * 0.40, ry: size.height * 0.34), with: .color(violet.opacity(breath1)), lineWidth: 1.2)
-                    ctx.stroke(makeOctagonPath(cx: cx, cy: cy, rx: size.width * 0.31, ry: size.height * 0.26), with: .color(emerald.opacity(breath2)), lineWidth: 1.0)
+                    // 雙層初號機八角裝甲框架（緊密對應預覽圖比例）
+                    let breath1 = 0.55 + 0.22 * sin(t * 0.85)
+                    let breath2 = 0.45 + 0.20 * sin(t * 0.85 + 1.5)
+                    ctx.stroke(makeOctagonPath(cx: cx, cy: cy, rx: size.width * 0.42, ry: min(size.height * 0.34, ringRadius * 1.92)), with: .color(evaPurple.opacity(breath1)), lineWidth: 1.8)
+                    ctx.stroke(makeOctagonPath(cx: cx, cy: cy, rx: size.width * 0.34, ry: min(size.height * 0.27, ringRadius * 1.56)), with: .color(evaGreen.opacity(breath2)), lineWidth: 1.4)
 
-                    // 雙向慢轉戰術刻度環
-                    let rOuter = min(size.width, size.height) * 0.36
-                    let rInner = min(size.width, size.height) * 0.30
-                    drawArcRing(ctx: ctx, center: CGPoint(x: cx, y: cy), radius: rOuter, angleOffset: t * 0.12, segments: 6, color: emerald.opacity(0.42), lineWidth: 1.4)
-                    drawArcRing(ctx: ctx, center: CGPoint(x: cx, y: cy), radius: rOuter + 9, angleOffset: -t * 0.08, segments: 12, color: violet.opacity(0.36), lineWidth: 1.0)
-                    drawArcRing(ctx: ctx, center: CGPoint(x: cx, y: cy), radius: rInner, angleOffset: -t * 0.16, segments: 4, color: sky.opacity(0.42), lineWidth: 1.4)
+                    // 雙向慢轉戰術刻度環（緊扣時速圓環外緣，與預覽圖同比例無黑洞空隙）
+                    let rInner = ringRadius * 1.17
+                    let rMid   = ringRadius * 1.34
+                    let rOuter = ringRadius * 1.47
+                    drawArcRing(ctx: ctx, center: CGPoint(x: cx, y: cy), radius: rMid, angleOffset: t * 0.10, segments: 6, color: evaGreen.opacity(0.75), lineWidth: 2.2)
+                    drawArcRing(ctx: ctx, center: CGPoint(x: cx, y: cy), radius: rOuter, angleOffset: -t * 0.07, segments: 12, color: evaPurple.opacity(0.70), lineWidth: 1.5)
+                    drawArcRing(ctx: ctx, center: CGPoint(x: cx, y: cy), radius: rInner, angleOffset: -t * 0.14, segments: 4, color: evaOrange.opacity(0.72), lineWidth: 1.8)
 
-                    // 頂部慢速三軌同步率示波波形（放在頂部波形盒範圍內）
-                    let waveBox = CGRect(x: 12, y: 20, width: size.width - 24, height: 42)
-                    ctx.fill(Path(roundedRect: waveBox, cornerRadius: 8), with: .color(Color.black.opacity(0.36)))
-                    ctx.stroke(Path(roundedRect: waveBox, cornerRadius: 8), with: .color(emerald.opacity(0.28)), lineWidth: 1.0)
+                    // 四角初號機橘色微裝甲括號
+                    let m: CGFloat = 11
+                    let arm: CGFloat = 18
+                    var corners = Path()
+                    corners.move(to: CGPoint(x: m, y: m + arm)); corners.addLine(to: CGPoint(x: m, y: m)); corners.addLine(to: CGPoint(x: m + arm, y: m))
+                    corners.move(to: CGPoint(x: size.width - m - arm, y: m)); corners.addLine(to: CGPoint(x: size.width - m, y: m)); corners.addLine(to: CGPoint(x: size.width - m, y: m + arm))
+                    corners.move(to: CGPoint(x: m, y: size.height - m - arm)); corners.addLine(to: CGPoint(x: m, y: size.height - m)); corners.addLine(to: CGPoint(x: m + arm, y: size.height - m))
+                    corners.move(to: CGPoint(x: size.width - m - arm, y: size.height - m)); corners.addLine(to: CGPoint(x: size.width - m, y: size.height - m)); corners.addLine(to: CGPoint(x: size.width - m, y: size.height - m - arm))
+                    ctx.stroke(corners, with: .color(evaOrange.opacity(0.82)), lineWidth: 2.2)
+
+                    // 頂部慢速三軌同步率示波器（螢光綠 × 初號機紫 × 裝甲橘）
+                    let waveBox = CGRect(x: 14, y: 26, width: size.width - 28, height: 48)
+                    ctx.fill(Path(roundedRect: waveBox, cornerRadius: 8), with: .color(Color.black.opacity(0.52)))
+                    ctx.stroke(Path(roundedRect: waveBox, cornerRadius: 8), with: .color(evaGreen.opacity(0.55)), lineWidth: 1.3)
 
                     var midLine = Path()
                     midLine.move(to: CGPoint(x: waveBox.minX, y: waveBox.midY))
                     midLine.addLine(to: CGPoint(x: waveBox.maxX, y: waveBox.midY))
-                    ctx.stroke(midLine, with: .color(emerald.opacity(0.22)), lineWidth: 0.8)
+                    ctx.stroke(midLine, with: .color(evaGreen.opacity(0.35)), lineWidth: 0.9)
 
-                    drawSineWave(ctx: ctx, rect: waveBox, amp: 14, freq: 3.4, phase: t * 1.15, color: mint.opacity(0.92), width: 1.9)
-                    drawSineWave(ctx: ctx, rect: waveBox, amp: 11, freq: 2.3, phase: -t * 0.75, color: violet.opacity(0.85), width: 1.5)
-                    drawSineWave(ctx: ctx, rect: waveBox, amp: 7, freq: 4.5, phase: t * 0.55, color: sky.opacity(0.65), width: 1.1)
+                    drawSineWave(ctx: ctx, rect: waveBox, amp: 16, freq: 3.2, phase: t * 1.05, color: evaGreen, width: 2.4)
+                    drawSineWave(ctx: ctx, rect: waveBox, amp: 13, freq: 2.2, phase: -t * 0.70, color: evaPurple, width: 2.0)
+                    drawSineWave(ctx: ctx, rect: waveBox, amp: 8, freq: 4.2, phase: t * 0.50, color: evaOrange.opacity(0.85), width: 1.4)
                 }
             }
 
-            // 2. 頂部標籤、左右動態光條與底部 MAGI 三核心
-            VStack {
+            // 2. 頂部標籤、左右動態光條與底部中央 MAGI 三核方塊
+            VStack(spacing: 0) {
                 HStack {
                     Text("HARMONICS // SYNC")
-                        .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
                         .tracking(2)
-                        .foregroundColor(mint.opacity(0.9))
+                        .foregroundColor(evaGreen)
                     Spacer()
-                    Text("EVA-01")
-                        .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                        .tracking(2)
-                        .foregroundColor(violet.opacity(0.9))
+                    Text("UNIT-01 TEST TYPE")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(1.8)
+                        .foregroundColor(evaOrange)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 5)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
 
                 Spacer()
 
@@ -117,29 +128,28 @@ struct EvaCruiseBackdropView: View {
                         title: "GPS",
                         footer: gpsAccuracyMeters.map { "±\(Int($0.rounded()))m" } ?? "WAIT",
                         activeCount: gpsBarCount,
-                        accent: mint,
-                        topAccent: violet
+                        accent: evaGreen,
+                        topAccent: evaPurple
                     )
                     Spacer()
                     verticalLedBar(
                         title: "SPD",
                         footer: "\(speedKmh)K",
                         activeCount: speedBarCount,
-                        accent: sky,
-                        topAccent: violet
+                        accent: evaOrange,
+                        topAccent: evaPurple
                     )
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 12)
 
                 Spacer()
 
-                // 底部中央 MAGI 三核狀態模組（位於左右兩顆圓鈕中間）
+                // 底部中央 MAGI 三核方塊（回到原本底部中央位置，填補左右圓鈕之間的留白）
                 magiCoreTriad
                     .padding(.bottom, 16)
             }
         }
-        .background(Color(red: 0.02, green: 0.03, blue: 0.07).opacity(0.75))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(violet.opacity(0.28), lineWidth: 1.1))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(evaPurple.opacity(0.65), lineWidth: 1.6))
         .allowsHitTesting(false)
     }
 
@@ -148,49 +158,52 @@ struct EvaCruiseBackdropView: View {
     private func verticalLedBar(title: String, footer: String, activeCount: Int, accent: Color, topAccent: Color) -> some View {
         VStack(spacing: 4) {
             Text(title)
-                .font(.system(size: 7.5, weight: .black, design: .monospaced))
+                .font(.system(size: 10, weight: .black, design: .monospaced))
                 .tracking(1)
                 .foregroundColor(accent)
 
-            VStack(spacing: 3) {
+            VStack(spacing: 3.5) {
                 ForEach((0..<10).reversed(), id: \.self) { idx in
                     let isOn = idx < activeCount
-                    let segColor: Color = (idx >= 8) ? topAccent : (idx >= 3 ? accent : emerald)
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(isOn ? segColor : Color.white.opacity(0.10))
-                        .frame(width: 16, height: 4)
+                    let segColor: Color = (idx >= 8) ? topAccent : (idx >= 3 ? accent : evaGreen)
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(isOn ? segColor : Color.white.opacity(0.14))
+                        .frame(width: 19, height: 5)
                 }
             }
-            .padding(4)
-            .background(Color.black.opacity(0.45))
-            .overlay(RoundedRectangle(cornerRadius: 5).stroke(accent.opacity(0.32), lineWidth: 1))
+            .padding(4.5)
+            .background(Color.black.opacity(0.58))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(accent.opacity(0.55), lineWidth: 1.2))
             .clipShape(RoundedRectangle(cornerRadius: 5))
 
             Text(footer)
-                .font(.system(size: 7.5, weight: .bold, design: .monospaced))
-                .foregroundColor(Color(white: 0.65))
+                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                .foregroundColor(Color(white: 0.80))
         }
     }
 
     private var magiCoreTriad: some View {
-        VStack(spacing: 4) {
-            magiChip("GPS", active: gpsAccuracyMeters != nil, color: mint)
-            HStack(spacing: 6) {
-                magiChip("BARO", active: isBarometerActive, color: violet)
-                magiChip("OSM", active: hasOsmLimit, color: sky)
+        VStack(spacing: 6) {
+            magiBox("GPS", active: gpsAccuracyMeters != nil, color: evaGreen)
+            HStack(spacing: 9) {
+                magiBox("BARO", active: isBarometerActive, color: evaPurple)
+                magiBox("OSM", active: hasOsmLimit, color: evaOrange)
             }
         }
     }
 
-    private func magiChip(_ label: String, active: Bool, color: Color) -> some View {
+    private func magiBox(_ label: String, active: Bool, color: Color) -> some View {
         Text(label)
-            .font(.system(size: 7.5, weight: .black, design: .monospaced))
+            .font(.system(size: 10, weight: .black, design: .monospaced))
             .tracking(1)
-            .foregroundColor(active ? color : Color(white: 0.45))
-            .frame(width: 42, height: 15)
-            .background(active ? color.opacity(0.20) : Color.black.opacity(0.35))
-            .overlay(RoundedRectangle(cornerRadius: 3).stroke(active ? color.opacity(0.75) : Color.white.opacity(0.15), lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 3))
+            .foregroundColor(active ? color : Color(white: 0.55))
+            .frame(width: 54, height: 21)
+            .background(active ? color.opacity(0.24) : Color.black.opacity(0.45))
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(active ? color.opacity(0.88) : Color.white.opacity(0.22), lineWidth: 1.2)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 
     // MARK: - Vector Drawing Helpers

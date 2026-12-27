@@ -53,12 +53,22 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             clean build
 
-      - name: Package Payload into TWSpeedCam.ipa
+      - name: Verify cameras.json is bundled and package Payload into TWSpeedCam.ipa
         working-directory: ios
         run: |
+          APP_DIR="build/Build/Products/Release-iphoneos/TWSpeedCam.app"
+          if [ ! -f "$APP_DIR/cameras.json" ]; then
+            echo "ERROR: cameras.json is missing from TWSpeedCam.app bundle!"
+            ls -la "$APP_DIR"
+            exit 1
+          fi
+          echo "Verified cameras.json bundled:"
+          ls -lh "$APP_DIR/cameras.json"
           mkdir -p dist/Payload
-          cp -r build/Build/Products/Release-iphoneos/TWSpeedCam.app dist/Payload/
+          rm -rf dist/Payload/TWSpeedCam.app
+          cp -r "$APP_DIR" dist/Payload/
           cd dist
+          rm -f TWSpeedCam.ipa
           zip -qry TWSpeedCam.ipa Payload
           ls -lh TWSpeedCam.ipa
 

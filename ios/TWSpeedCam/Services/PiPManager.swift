@@ -51,7 +51,10 @@ final class PiPManager: NSObject, ObservableObject, AVPictureInPictureController
         )
         let controller = AVPictureInPictureController(contentSource: contentSource)
         controller.delegate = self
-        controller.canStartPictureInPictureAutomaticallyFromInline = true
+        // 關閉「上滑返回桌面自動跳出 PiP」：僅在手動點擊「浮動PiP」按鈕時才開啟
+        controller.canStartPictureInPictureAutomaticallyFromInline = false
+        // 隱藏影音播放器的快轉 10 秒／倒退 10 秒與進度條
+        controller.requiresLinearPlayback = true
         self.pipController = controller
         self.isPiPPossible = true
     }
@@ -69,9 +72,11 @@ final class PiPManager: NSObject, ObservableObject, AVPictureInPictureController
             controller.stopPictureInPicture()
         } else {
             audioAlerter.configureForPassivePiP()
+            displayLayer.flush()
             enqueueCurrentFrame()
             startRenderLoop()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                self.enqueueCurrentFrame()
                 controller.startPictureInPicture()
             }
         }
@@ -115,9 +120,11 @@ final class PiPManager: NSObject, ObservableObject, AVPictureInPictureController
     private func renderPixelBuffer(state: PiPDisplayState, tick: Int) -> CVPixelBuffer? {
         let width = 360
         let height = 150
+        // 關鍵修正：實機 iOS 的 PiP 跨行程畫面合成必須啟用 IOSurface，否則會顯示全黑！
         let attrs: [String: Any] = [
             kCVPixelBufferCGImageCompatibilityKey as String: true,
-            kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
+            kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [:]
         ]
         var pb: CVPixelBuffer?
         let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, attrs as CFDictionary, &pb)
@@ -152,17 +159,27 @@ final class PiPManager: NSObject, ObservableObject, AVPictureInPictureController
             ? UIColor(red: 1.0, green: 0.18, blue: 0.18, alpha: 1.0)
             : UIColor(red: 0.98, green: 0.80, blue: 0.08, alpha: 1.0)
 
-        // 1. 背景色（超速深紅／接近警示深琥珀／正常深黑藍）
+        // 1. 背景色（超速深紅／接近警示深琥珀／正常初號機機甲紫黑）
         let bgColor: UIColor
         if isDanger {
             bgColor = UIColor(red: isBrightPhase ? 0.36 : 0.24, green: 0.04, blue: 0.07, alpha: 1.0)
         } else if hasAlert {
             bgColor = UIColor(red: isBrightPhase ? 0.22 : 0.14, green: isBrightPhase ? 0.15 : 0.10, blue: 0.03, alpha: 1.0)
         } else {
-            bgColor = UIColor(red: 0.03, green: 0.06, blue: 0.12, alpha: 1.0)
+            bgColor = UIColor(red: 0.12, green: 0.05, blue: 0.24, alpha: 1.0)
         }
         bgColor.setFill()
         UIRectFill(CGRect(x: 0, y: 0, width: width, height: height))
+
+        // 待機狀態加上初號機螢光綠上飾條＋機甲紫邊框
+        if !hasAlert {
+            UIColor(red: 0.24, green: 0.96, blue: 0.45, alpha: 0.9).setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: width, height: 4))
+            UIColor(red: 0.68, green: 0.34, blue: 1.0, alpha: 0.8).setStroke()
+            let border = UIBezierPath(rect: CGRect(x: 1, y: 1, width: width - 2, height: height - 2))
+            border.lineWidth = 2
+            border.stroke()
+        }
 
         // 2. 接近執法點時：繪製微六角蜂巢底紋 ＋ 最左側 EVA 警戒／警告圖示欄
         if hasAlert {
@@ -439,7 +456,8 @@ final class PiPManager: NSObject, ObservableObject, AVPictureInPictureController
     func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController, setPlaying playing: Bool) {}
 
     func pictureInPictureControllerTimeRangeForPlayback(_ pictureInPictureController: AVPictureInPictureController) -> CMTimeRange {
-        CMTimeRange(start: .negativeInfinity, duration: .positiveInfinity)
+        // 回傳有限短區間並搭配 requiresLinearPlayback = true，隱藏快轉倒退與進度拉條
+        CMTimeRange(start: .zero, duration: CMTime(seconds: 1, preferredTimescale: 1))
     }
 
     func pictureInPictureControllerIsPlaybackPaused(_ pictureInPictureController: AVPictureInPictureController) -> Bool {

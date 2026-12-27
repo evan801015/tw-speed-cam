@@ -181,7 +181,7 @@ final class RadarEngine: NSObject, ObservableObject {
     }
 
     func loadCameraDatabase() {
-        // 優先讀取 OTA 更新過的本地檔，其次讀取內建 Bundle 資源
+        // 優先讀取 OTA 更新過的本地檔，其次讀取內建 Bundle 資源（同時相容根目錄與 Resources 子目錄）
         if FileManager.default.fileExists(atPath: cachedDbFileURL.path),
            let data = try? Data(contentsOf: cachedDbFileURL),
            let payload = try? JSONDecoder().decode(CameraDatabasePayload.self, from: data) {
@@ -189,11 +189,21 @@ final class RadarEngine: NSObject, ObservableObject {
             return
         }
 
-        if let url = Bundle.main.url(forResource: "cameras", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
-           let payload = try? JSONDecoder().decode(CameraDatabasePayload.self, from: data) {
-            applyDatabasePayload(payload, suffix: "內建")
-            return
+        let bundleUrl =
+            Bundle.main.url(forResource: "cameras", withExtension: "json") ??
+            Bundle.main.url(forResource: "cameras", withExtension: "json", subdirectory: "Resources")
+
+        if let url = bundleUrl {
+            do {
+                let data = try Data(contentsOf: url)
+                let payload = try JSONDecoder().decode(CameraDatabasePayload.self, from: data)
+                applyDatabasePayload(payload, suffix: "內建")
+                return
+            } catch {
+                dbVersionText = "解碼失敗"
+                standbyPreviewText = "資料庫解析錯誤：\(error.localizedDescription)"
+                return
+            }
         }
 
         dbVersionText = "無資料庫"
@@ -330,8 +340,9 @@ final class RadarEngine: NSObject, ObservableObject {
         }
     }
 
-    func startMonitoring() {
+    func startMonitoring(silent: Bool = false) {
         if isSimulating { stopSimulator() }
+        if isMonitoring { return }
 
         let status = locationManager.authorizationStatus
         if status == .notDetermined {
@@ -355,9 +366,23 @@ final class RadarEngine: NSObject, ObservableObject {
         isMonitoring = true
         UIApplication.shared.isIdleTimerDisabled = true
         gpsStatusText = "GPS 定位中..."
-        audioAlerter.playTone(.click, enabled: settings.chimeEnabled)
-        audioAlerter.speak("車速監控已啟動", urgent: false, enabled: settings.voiceEnabled)
+        if !silent {
+            audioAlerter.playTone(.click, enabled: settings.chimeEnabled)
+            audioAlerter.speak("車速監控已啟動", urgent: false, enabled: settings.voiceEnabled)
+        }
         pushPiPUpdate()
+    }
+
+    /// 確實停止所有背景服務（GPS、氣壓計、PiP、語音）並徹底結束 App（不留背景耗電）
+    func terminateAppCompletely() {
+        stopMonitoring()
+        stopSimulator()
+        pipManager.stopPiP()
+        audioAlerter.stopAll()
+        UIApplication.shared.isIdleTimerDisabled = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            exit(0)
+        }
     }
 
     func stopMonitoring() {

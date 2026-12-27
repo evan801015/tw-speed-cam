@@ -4,9 +4,13 @@ import UIKit
 struct ContentView: View {
     @EnvironmentObject var engine: RadarEngine
     @State private var showSettingsSheet = false
-    @State private var showSimSheet = false
     @State private var showRoadModeMenu = false
     @State private var showMarkDialog = false
+    @State private var showQuitConfirm = false
+
+    private let evaGreen  = Color(red: 0.22, green: 0.96, blue: 0.48)
+    private let evaPurple = Color(red: 0.62, green: 0.28, blue: 1.00)
+    private let evaOrange = Color(red: 0.99, green: 0.56, blue: 0.18)
 
     private var backgroundGradient: LinearGradient {
         if engine.hudMode {
@@ -14,20 +18,21 @@ struct ContentView: View {
         }
         if engine.activeAlert?.isOverspeed == true {
             return LinearGradient(
-                colors: [Color(red: 0.25, green: 0.03, blue: 0.06), Color(red: 0.03, green: 0.04, blue: 0.08)],
+                colors: [Color(red: 0.28, green: 0.03, blue: 0.06), Color(red: 0.04, green: 0.02, blue: 0.06)],
                 startPoint: .top,
                 endPoint: .bottom
             )
         }
         if engine.activeAlert != nil {
             return LinearGradient(
-                colors: [Color(red: 0.18, green: 0.12, blue: 0.03), Color(red: 0.03, green: 0.05, blue: 0.09)],
+                colors: [Color(red: 0.20, green: 0.14, blue: 0.03), Color(red: 0.04, green: 0.04, blue: 0.08)],
                 startPoint: .top,
                 endPoint: .bottom
             )
         }
+        // 濃郁初號機深機甲紫背景（在實機 OLED 上清晰呈現初號機風格）
         return LinearGradient(
-            colors: [Color(red: 0.06, green: 0.05, blue: 0.14), Color(red: 0.02, green: 0.03, blue: 0.07)],
+            colors: [Color(red: 0.16, green: 0.06, blue: 0.30), Color(red: 0.09, green: 0.03, blue: 0.18), Color(red: 0.04, green: 0.02, blue: 0.09)],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -37,9 +42,9 @@ struct ContentView: View {
         ZStack {
             backgroundGradient.ignoresSafeArea()
 
-            // 隱藏式 2x2 畫中畫圖層載體（供 AVPictureInPictureController 使用）
+            // 隱藏式 180x75 (12:5) 畫中畫圖層載體：與 360x150 畫面等比例，避免實機 PiP 黑屏或變形
             PiPHostView(displayLayer: engine.pipManager.displayLayer)
-                .frame(width: 2, height: 2)
+                .frame(width: 180, height: 75)
                 .opacity(0.01)
                 .allowsHitTesting(false)
 
@@ -62,7 +67,7 @@ struct ContentView: View {
                             }
                     }
 
-                    // 左下角圓形「自動」按鍵（點擊往右橫向展開同尺寸圓鈕） ＋ 右下角同尺寸圓形路段速限牌
+                    // 左下角圓形「自動」按鍵（內縮於背景紫框內，與預覽圖 1:1 比例） ＋ 右下角同尺寸圓形路段速限牌
                     VStack {
                         Spacer()
                         HStack(alignment: .bottom) {
@@ -70,8 +75,8 @@ struct ContentView: View {
                             Spacer()
                             bottomRightRoadSpeedBadge
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, 20)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 16)
                     }
                 }
                 bottomControlBar
@@ -96,12 +101,14 @@ struct ContentView: View {
                 .allowsHitTesting(false)
             }
         }
-        .sheet(isPresented: $showSettingsSheet) {
-            SettingsSheet(initialTab: .settings)
-                .environmentObject(engine)
+        .onAppear {
+            // 開啟 App 即自動啟動 GPS 與氣壓計監控，無須手動點啟動按鈕
+            if !engine.isMonitoring && !engine.isSimulating {
+                engine.startMonitoring(silent: true)
+            }
         }
-        .sheet(isPresented: $showSimSheet) {
-            SettingsSheet(initialTab: .simulator)
+        .sheet(isPresented: $showSettingsSheet) {
+            SettingsSheet()
                 .environmentObject(engine)
         }
         .confirmationDialog("選擇要標記的執法點類型", isPresented: $showMarkDialog, titleVisibility: .visible) {
@@ -110,6 +117,12 @@ struct ContentView: View {
             }
             Button("📷 標記一般固定測速點") {
                 engine.markCurrentLocation(as: .speed)
+            }
+            Button("取消", role: .cancel) {}
+        }
+        .confirmationDialog("確定要徹底關閉「車速警示」？", isPresented: $showQuitConfirm, titleVisibility: .visible) {
+            Button("徹底關閉 App（停止背景定位與耗電）", role: .destructive) {
+                engine.terminateAppCompletely()
             }
             Button("取消", role: .cancel) {}
         }
@@ -291,59 +304,59 @@ struct ContentView: View {
                     }
 
                     HStack(spacing: 12) {
-                        // 台灣紅框圓形速限標誌
-                        VStack(spacing: 2) {
+                        // 台灣紅框圓形速限標誌（依預覽圖 1.25× 實機比例放大）
+                        VStack(spacing: 3) {
                             ZStack {
                                 Circle()
                                     .fill(Color.white)
-                                    .frame(width: 62, height: 62)
+                                    .frame(width: 70, height: 70)
                                 Circle()
-                                    .stroke(cam.speedLimit != nil ? Color.red : Color.purple, lineWidth: 6.5)
-                                    .frame(width: 56, height: 56)
+                                    .stroke(cam.speedLimit != nil ? Color.red : Color.purple, lineWidth: 7.5)
+                                    .frame(width: 63, height: 63)
                                 Text(cam.speedLimit.map { "\($0)" } ?? "科技")
-                                    .font(.system(size: cam.speedLimit != nil ? 23 : 16, weight: .black).monospacedDigit())
+                                    .font(.system(size: cam.speedLimit != nil ? 26 : 18, weight: .black).monospacedDigit())
                                     .foregroundColor(.black)
                             }
                             Text("速限")
-                                .font(.system(size: 10))
-                                .foregroundColor(Color(white: 0.7))
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Color(white: 0.76))
                         }
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(alignment: .firstTextBaseline, spacing: 5) {
                                 Text("\(max(0, Int(alert.distanceMeters.rounded())))")
-                                    .font(.system(size: 34, weight: .black).monospacedDigit())
+                                    .font(.system(size: 42, weight: .black).monospacedDigit())
                                     .foregroundColor(.white)
                                 Text("公尺")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundColor(Color(white: 0.82))
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundColor(Color(white: 0.85))
                                 Spacer()
                                 if alert.isOverspeed {
                                     Text("已超速！")
-                                        .font(.system(size: 12, weight: .black))
+                                        .font(.system(size: 13, weight: .black))
                                         .foregroundColor(.white)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 4)
                                         .background(Color.red)
-                                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                                        .clipShape(RoundedRectangle(cornerRadius: 7))
                                 }
                             }
 
                             Text("\(cam.city)\(cam.district) \(cam.address)")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundColor(Color(white: 0.9))
+                                .font(.system(size: 14.5, weight: .semibold))
+                                .foregroundColor(Color(white: 0.92))
                                 .lineLimit(1)
 
                             if !cam.items.isEmpty {
-                                HStack(spacing: 4) {
+                                HStack(spacing: 5) {
                                     ForEach(cam.items.prefix(3), id: \.self) { item in
                                         Text(item)
-                                            .font(.system(size: 10, weight: .bold))
+                                            .font(.system(size: 11, weight: .bold))
                                             .foregroundColor(.white)
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3)
                                             .background(Color.white.opacity(0.16))
-                                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                                            .clipShape(RoundedRectangle(cornerRadius: 5))
                                             .lineLimit(1)
                                     }
                                 }
@@ -361,9 +374,9 @@ struct ContentView: View {
                                 .frame(width: barGeo.size.width * pct)
                         }
                     }
-                    .frame(height: 5)
+                    .frame(height: 6)
                 }
-                .padding(12)
+                .padding(14)
                 .background(alert.isOverspeed ? Color(red: 0.28, green: 0.05, blue: 0.08).opacity(0.92) : Color(red: 0.19, green: 0.13, blue: 0.04).opacity(0.9))
                 .overlay(
                     RoundedRectangle(cornerRadius: 18)
@@ -371,40 +384,45 @@ struct ContentView: View {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 18))
             } else {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Text("EVA-01 // SYNC NORMAL")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        Text("EVA-01 // TEST TYPE")
+                            .font(.system(size: 11.5, weight: .black, design: .monospaced))
                             .tracking(2)
-                            .foregroundColor(Color(red: 0.20, green: 0.83, blue: 0.60))
+                            .foregroundColor(evaGreen)
                         Spacer()
-                        Text(engine.isMonitoring || engine.isSimulating ? "ALL GREEN" : "STANDBY")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        Text(engine.isMonitoring || engine.isSimulating ? "SYNC ACTIVE" : "STANDBY")
+                            .font(.system(size: 10.5, weight: .black, design: .monospaced))
                             .tracking(1.5)
-                            .foregroundColor(Color(red: 0.78, green: 0.58, blue: 0.98))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(evaPurple.opacity(0.35))
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(evaPurple.opacity(0.75), lineWidth: 1))
+                            .foregroundColor(Color(red: 0.90, green: 0.82, blue: 1.0))
+                            .clipShape(RoundedRectangle(cornerRadius: 5))
                     }
-                    Text(engine.isMonitoring || engine.isSimulating ? "前方道路安全監控中" : "車速與科技執法警示就緒")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(Color(white: 0.92))
+                    Text(engine.isMonitoring || engine.isSimulating ? "車速與科技執法警示就緒" : "正在啟動定位監控...")
+                        .font(.system(size: 17, weight: .black))
+                        .foregroundColor(.white)
                     Text(engine.standbyPreviewText)
-                        .font(.system(size: 11.5))
-                        .foregroundColor(Color(white: 0.62))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color(red: 0.80, green: 0.72, blue: 0.95))
                         .lineLimit(1)
                 }
-                .padding(.vertical, 11)
-                .padding(.leading, 16)
-                .padding(.trailing, 12)
+                .padding(.vertical, 14)
+                .padding(.leading, 18)
+                .padding(.trailing, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(red: 0.04, green: 0.06, blue: 0.12).opacity(0.92))
+                .background(Color(red: 0.14, green: 0.06, blue: 0.28).opacity(0.95))
                 .overlay(alignment: .leading) {
                     LinearGradient(
-                        colors: [Color(red: 0.20, green: 0.83, blue: 0.60), Color(red: 0.66, green: 0.33, blue: 0.97), Color(red: 0.20, green: 0.83, blue: 0.60)],
+                        colors: [evaGreen, evaPurple, evaOrange],
                         startPoint: .top,
                         endPoint: .bottom
                     )
-                    .frame(width: 5)
+                    .frame(width: 5.5)
                 }
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 0.20, green: 0.83, blue: 0.60).opacity(0.38), lineWidth: 1.2))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(evaPurple.opacity(0.78), lineWidth: 1.6))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
         }
@@ -456,74 +474,87 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 
-    // MARK: - 超大車速表（外圈縮小，接近執法點時背景顯示 EVA 黃色警戒／紅色警告閃爍）
+    // MARK: - 超大車速表（依螢幕寬高 50% 等比縮放，與預覽圖 1:1 比例完全一致）
 
     private func speedometerView(compact: Bool) -> some View {
-        let ringSize: CGFloat = compact ? 132 : 148
         let hasAlert = (engine.activeAlert != nil)
         let isDanger = (engine.activeAlert?.isOverspeed == true)
         let ringColor: Color = {
             if isDanger || engine.isOverCurrentRoadLimit { return .red }
             if hasAlert { return Color(red: 0.98, green: 0.80, blue: 0.08) }
-            return Color.white.opacity(0.22)
+            return evaGreen
         }()
         let speedColor: Color = {
             if engine.hudMode {
-                return (isDanger || engine.isOverCurrentRoadLimit) ? .red : Color(red: 0.3, green: 0.95, blue: 0.5)
+                return (isDanger || engine.isOverCurrentRoadLimit) ? .red : evaGreen
             }
             if isDanger || engine.isOverCurrentRoadLimit { return Color(red: 1.0, green: 0.32, blue: 0.32) }
             if hasAlert { return Color(red: 0.99, green: 0.84, blue: 0.16) }
             return .white
         }()
 
-        return ZStack {
-            // 有執法點警報 → EVA 警戒（黃色慢閃）或 警告（紅色快閃）；一般巡航 → 初號機插入栓慢速同步波形背景
-            if !engine.hudMode {
-                if hasAlert {
-                    EvaAlertBackdropView(isDanger: isDanger)
+        return GeometryReader { geo in
+            // 預覽圖比例：車速圓直徑 = 儀表盒寬度的 50.3%（實機 393pt → 183pt，Pro Max 430pt → 201pt）
+            let ringSize: CGFloat = compact
+                ? min(148, geo.size.height * 0.72)
+                : max(150, min(geo.size.width * 0.50, geo.size.height * 0.42))
+            let speedFontSize = ringSize * 0.39
+
+            ZStack {
+                // 有執法點警報 → EVA 警戒（黃色慢閃）或 警告（紅色快閃）；一般巡航 → 初號機裝甲紫綠插入栓背景
+                if !engine.hudMode {
+                    if hasAlert {
+                        EvaAlertBackdropView(isDanger: isDanger)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                    } else {
+                        EvaCruiseBackdropView(
+                            speedKmh: engine.currentSpeedKmh,
+                            speedLimitKmh: engine.currentRoadSpeedLimit,
+                            gpsAccuracyMeters: engine.currentHorizontalAccuracy,
+                            isBarometerActive: engine.isMonitoring,
+                            hasOsmLimit: engine.currentRoadSpeedLimit != nil,
+                            ringRadius: ringSize / 2
+                        )
                         .clipShape(RoundedRectangle(cornerRadius: 16))
-                } else {
-                    EvaCruiseBackdropView(
-                        speedKmh: engine.currentSpeedKmh,
-                        speedLimitKmh: engine.currentRoadSpeedLimit,
-                        gpsAccuracyMeters: engine.currentHorizontalAccuracy,
-                        isBarometerActive: engine.isMonitoring,
-                        hasOsmLimit: engine.currentRoadSpeedLimit != nil
+                    }
+                }
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                hasAlert ? Color(red: 0.08, green: 0.08, blue: 0.14).opacity(0.95) : Color(red: 0.14, green: 0.06, blue: 0.28).opacity(0.96),
+                                Color(red: 0.04, green: 0.02, blue: 0.09).opacity(0.98)
+                            ],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: ringSize / 2
+                        )
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .frame(width: ringSize, height: ringSize)
+                    .overlay(Circle().stroke(ringColor, lineWidth: 4.2))
+                    .shadow(color: ringColor.opacity(hasAlert ? 0.65 : 0.48), radius: 22)
+                    .shadow(color: hasAlert ? .clear : evaPurple.opacity(0.58), radius: 38)
+
+                VStack(spacing: 2) {
+                    Text("\(engine.currentSpeedKmh)")
+                        .font(.system(size: speedFontSize, weight: .black).monospacedDigit())
+                        .foregroundColor(speedColor)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+
+                    Text("KM/H")
+                        .font(.system(size: max(11.5, ringSize * 0.075), weight: .black))
+                        .tracking(2.5)
+                        .foregroundColor(hasAlert ? .cyan : evaGreen)
+
+                    Text("預警 \(engine.currentAlertRadiusM)m")
+                        .font(.system(size: max(10.5, ringSize * 0.068), weight: .semibold).monospacedDigit())
+                        .foregroundColor(hasAlert ? Color(white: 0.72) : Color(red: 0.80, green: 0.68, blue: 1.0))
+                        .padding(.top, 1)
                 }
             }
-
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [Color(red: 0.06, green: 0.10, blue: 0.19).opacity(0.95), Color(red: 0.02, green: 0.04, blue: 0.09).opacity(0.96)],
-                        center: .center,
-                        startRadius: 8,
-                        endRadius: ringSize / 2
-                    )
-                )
-                .frame(width: ringSize, height: ringSize)
-                .overlay(Circle().stroke(ringColor, lineWidth: 3.5))
-                .shadow(color: ringColor.opacity(hasAlert ? 0.55 : 0.15), radius: 18)
-
-            VStack(spacing: 2) {
-                Text("\(engine.currentSpeedKmh)")
-                    .font(.system(size: compact ? 50 : 58, weight: .black).monospacedDigit())
-                    .foregroundColor(speedColor)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-
-                Text("KM/H")
-                    .font(.system(size: 11, weight: .heavy))
-                    .tracking(2)
-                    .foregroundColor(.cyan)
-
-                Text("預警 \(engine.currentAlertRadiusM)m")
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
-                    .foregroundColor(Color(white: 0.65))
-                    .padding(.top, 1)
-            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -563,7 +594,7 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 
-    // MARK: - 右下角純圓形路段速限圖示（54×54，與左下角圓形「自動」按鍵統一尺寸）
+    // MARK: - 右下角純圓形路段速限圖示（62×62，對應預覽圖 15.9% 螢幕寬比例，與左下圓鈕一致）
 
     @ViewBuilder
     private var bottomRightRoadSpeedBadge: some View {
@@ -573,19 +604,19 @@ struct ContentView: View {
             ZStack {
                 Circle()
                     .fill(limit != nil ? Color.white : Color(red: 0.07, green: 0.10, blue: 0.18).opacity(0.92))
-                    .frame(width: 54, height: 54)
+                    .frame(width: 62, height: 62)
                 Circle()
-                    .stroke(limit != nil ? Color.red : Color.white.opacity(0.28), lineWidth: 5.5)
-                    .frame(width: 48.5, height: 48.5)
+                    .stroke(limit != nil ? Color.red : Color.white.opacity(0.28), lineWidth: 6.2)
+                    .frame(width: 55.5, height: 55.5)
                 Text(limit.map { "\($0)" } ?? "--")
-                    .font(.system(size: limit != nil ? 19 : 15, weight: .black).monospacedDigit())
+                    .font(.system(size: limit != nil ? 22 : 17, weight: .black).monospacedDigit())
                     .foregroundColor(limit != nil ? .black : Color(white: 0.6))
             }
             .shadow(color: overRoad ? Color.red.opacity(0.75) : Color.black.opacity(0.55), radius: overRoad ? 12 : 8, y: 3)
         }
     }
 
-    // MARK: - 左下角圓形「自動」按鍵（54×54，點擊往右橫向展開同尺寸圓形選項）
+    // MARK: - 左下角圓形「自動」按鍵（62×62，點擊往右橫向展開同尺寸圓形選項）
 
     private var otherRoadModes: [RoadMode] {
         switch engine.roadMode {
@@ -596,7 +627,7 @@ struct ContentView: View {
     }
 
     private var bottomLeftRoadModeControl: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 11) {
             Button {
                 withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
                     showRoadModeMenu.toggle()
@@ -624,16 +655,16 @@ struct ContentView: View {
     private func circleModeLabel(mode: RoadMode, isPrimary: Bool) -> some View {
         let bg = modeBgColor(mode)
         let fg = modeFgColor(mode)
-        return VStack(spacing: 1) {
+        return VStack(spacing: 1.5) {
             Text(modeSymbol(mode))
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: 14.5, weight: .bold))
             Text(mode.shortLabel)
-                .font(.system(size: 13, weight: .black))
+                .font(.system(size: 14.5, weight: .black))
         }
-        .frame(width: 54, height: 54)
+        .frame(width: 62, height: 62)
         .background(isPrimary ? bg : Color(red: 0.08, green: 0.12, blue: 0.22).opacity(0.96))
         .foregroundColor(isPrimary ? fg : bg)
-        .overlay(Circle().stroke(isPrimary ? Color.white.opacity(0.45) : bg.opacity(0.85), lineWidth: 2))
+        .overlay(Circle().stroke(isPrimary ? Color.white.opacity(0.50) : bg.opacity(0.88), lineWidth: 2.2))
         .clipShape(Circle())
         .shadow(color: (isPrimary ? bg : Color.black).opacity(0.5), radius: 9, y: 3)
     }
@@ -662,27 +693,10 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - 底部主操作列
+    // MARK: - 底部主操作列（精簡 5 鍵：浮動PiP / HUD / 標記 / 設定(含模擬) / 實體關閉 App）
 
     private var bottomControlBar: some View {
-        HStack(spacing: 7) {
-            Button {
-                engine.toggleMonitoring()
-            } label: {
-                VStack(spacing: 3) {
-                    Image(systemName: engine.isMonitoring ? "stop.fill" : "play.fill")
-                        .font(.system(size: 15, weight: .bold))
-                    Text(engine.isMonitoring ? "停止" : "監控")
-                        .font(.system(size: 10, weight: .heavy))
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 9)
-                .background(engine.isMonitoring ? Color.red : Color(red: 0.06, green: 0.72, blue: 0.50))
-                .foregroundColor(engine.isMonitoring ? .white : Color(red: 0.01, green: 0.17, blue: 0.13))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-
+        HStack(spacing: 8) {
             bottomToolButton(
                 icon: "pip.enter",
                 label: engine.pipManager.isPiPActive ? "關PiP" : "浮動PiP",
@@ -704,33 +718,51 @@ struct ContentView: View {
                 showMarkDialog = true
             }
 
-            bottomToolButton(icon: "play.square.stack", label: "模擬", isActive: engine.isSimulating) {
-                showSimSheet = true
-            }
-
-            bottomToolButton(icon: "gearshape.fill", label: "設定", isActive: false) {
+            bottomToolButton(icon: "gearshape.fill", label: "設定", isActive: engine.isSimulating) {
                 showSettingsSheet = true
             }
+
+            // 實體「關閉」按鈕：徹底停止背景定位並結束 App
+            Button {
+                showQuitConfirm = true
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "power")
+                        .font(.system(size: 17, weight: .bold))
+                    Text("關閉")
+                        .font(.system(size: 11.5, weight: .heavy))
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background(Color(red: 0.58, green: 0.08, blue: 0.14))
+                .foregroundColor(.white)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.65), lineWidth: 1.2))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .background(Color(red: 0.04, green: 0.06, blue: 0.12).opacity(0.95))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color(red: 0.08, green: 0.03, blue: 0.16).opacity(0.96))
+        .overlay(alignment: .top) {
+            Rectangle().fill(evaPurple.opacity(0.45)).frame(height: 1)
+        }
     }
 
     private func bottomToolButton(icon: String, label: String, isActive: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                 Text(label)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 11.5, weight: .bold))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .background(isActive ? Color.cyan.opacity(0.24) : Color(red: 0.07, green: 0.10, blue: 0.18))
-            .foregroundColor(isActive ? .cyan : Color(white: 0.88))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(isActive ? Color.cyan : Color.white.opacity(0.14), lineWidth: 1))
+            .padding(.vertical, 11)
+            .background(isActive ? evaGreen.opacity(0.24) : Color(red: 0.13, green: 0.06, blue: 0.26))
+            .foregroundColor(isActive ? evaGreen : Color(white: 0.92))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(isActive ? evaGreen : evaPurple.opacity(0.48), lineWidth: 1.2))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
