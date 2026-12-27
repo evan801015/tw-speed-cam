@@ -20,6 +20,7 @@ final class RadarEngine: NSObject, ObservableObject {
     @Published var currentSpeedKmh: Int = 0
     @Published var currentHeading: Double? = nil
     @Published var currentAltitude: Double? = nil
+    @Published var currentHorizontalAccuracy: Double? = nil
     @Published var currentAlertRadiusM: Int = 300
     @Published var currentRoadName: String? = nil
     @Published var currentRoadSpeedLimit: Int? = nil
@@ -956,6 +957,7 @@ final class RadarEngine: NSObject, ObservableObject {
         currentSpeedKmh = max(0, Int(snap.speedKmh.rounded()))
         currentHeading = snap.heading
         currentAltitude = snap.altitude
+        currentHorizontalAccuracy = snap.horizontalAccuracy
 
         updateSmartRoadLevel(pos: snap, prev: oldPos)
         evaluateAlerts(for: snap)

@@ -27,7 +27,7 @@ struct ContentView: View {
             )
         }
         return LinearGradient(
-            colors: [Color(red: 0.05, green: 0.09, blue: 0.18), Color(red: 0.02, green: 0.03, blue: 0.07)],
+            colors: [Color(red: 0.06, green: 0.05, blue: 0.14), Color(red: 0.02, green: 0.03, blue: 0.07)],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -371,22 +371,41 @@ struct ContentView: View {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 18))
             } else {
-                VStack(spacing: 5) {
-                    Text(engine.isMonitoring || engine.isSimulating ? "前方道路安全監控中" : "車速與科技執法警示就緒")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(Color(white: 0.85))
-                    Text(engine.standbyPreviewText)
-                        .font(.system(size: 12))
-                        .foregroundColor(Color(white: 0.62))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
+                HStack(spacing: 0) {
+                    LinearGradient(
+                        colors: [Color(red: 0.20, green: 0.83, blue: 0.60), Color(red: 0.66, green: 0.33, blue: 0.97), Color(red: 0.20, green: 0.83, blue: 0.60)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(width: 5)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("EVA-01 // SYNC NORMAL")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .tracking(2)
+                                .foregroundColor(Color(red: 0.20, green: 0.83, blue: 0.60))
+                            Spacer()
+                            Text(engine.isMonitoring || engine.isSimulating ? "ALL GREEN" : "STANDBY")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .tracking(1.5)
+                                .foregroundColor(Color(red: 0.78, green: 0.58, blue: 0.98))
+                        }
+                        Text(engine.isMonitoring || engine.isSimulating ? "前方道路安全監控中" : "車速與科技執法警示就緒")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(Color(white: 0.92))
+                        Text(engine.standbyPreviewText)
+                            .font(.system(size: 11.5))
+                            .foregroundColor(Color(white: 0.62))
+                            .lineLimit(1)
+                    }
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 12)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
-                .padding(.horizontal, 12)
-                .background(Color(red: 0.06, green: 0.09, blue: 0.17).opacity(0.88))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.12), lineWidth: 1.5))
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .background(Color(red: 0.04, green: 0.06, blue: 0.12).opacity(0.92))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 0.20, green: 0.83, blue: 0.60).opacity(0.38), lineWidth: 1.2))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
             }
         }
     }
@@ -458,10 +477,21 @@ struct ContentView: View {
         }()
 
         return ZStack {
-            // 接近執法點時在車速背景顯示 EVA 警戒（黃色慢閃）或 警告（紅色快閃），向下延伸至底部選單上沿
-            if hasAlert && !engine.hudMode {
-                EvaAlertBackdropView(isDanger: isDanger)
+            // 有執法點警報 → EVA 警戒（黃色慢閃）或 警告（紅色快閃）；一般巡航 → 初號機插入栓慢速同步波形背景
+            if !engine.hudMode {
+                if hasAlert {
+                    EvaAlertBackdropView(isDanger: isDanger)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                } else {
+                    EvaCruiseBackdropView(
+                        speedKmh: engine.currentSpeedKmh,
+                        speedLimitKmh: engine.currentRoadSpeedLimit,
+                        gpsAccuracyMeters: engine.currentHorizontalAccuracy,
+                        isBarometerActive: engine.isMonitoring,
+                        hasOsmLimit: engine.currentRoadSpeedLimit != nil
+                    )
                     .clipShape(RoundedRectangle(cornerRadius: 16))
+                }
             }
 
             Circle()

@@ -121,6 +121,11 @@
     speedValue: $('speedValue'),
     speedSubHint: $('speedSubHint'),
     evaBackdrop: $('evaBackdrop'),
+    evaCruiseBackdrop: $('evaCruiseBackdrop'),
+    ledGpsStack: $('ledGpsStack'),
+    ledGpsVal: $('ledGpsVal'),
+    ledSpdStack: $('ledSpdStack'),
+    ledSpdVal: $('ledSpdVal'),
     evaTopEn: $('evaTopEn'),
     evaBotEn: $('evaBotEn'),
     evaZhLeft: $('evaZhLeft'),
@@ -820,9 +825,33 @@
   }
 
   // ==================== 畫面渲染 ====================
+  function renderLedBar(container, activeCount, primaryCls) {
+    if (!container) return;
+    let html = '';
+    for (let idx = 9; idx >= 0; idx--) {
+      const cls = idx < activeCount ? (idx >= 8 ? 'on-violet' : primaryCls) : '';
+      html += `<span class="led-seg ${cls}"></span>`;
+    }
+    container.innerHTML = html;
+  }
+
   function renderTelemetry(pos) {
     const spd = Math.max(0, Math.round(pos.speedKmh));
     el.speedValue.textContent = spd;
+
+    // 更新左右側 EVA 即時 LED 光條（左：GPS 精準度，右：車速比例）
+    const acc = pos.accuracy;
+    let gpsBars = 6;
+    if (acc && acc > 0) {
+      gpsBars = acc <= 6 ? 10 : acc <= 10 ? 9 : acc <= 15 ? 8 : acc <= 22 ? 7 : acc <= 35 ? 5 : 3;
+      el.ledGpsVal.textContent = `±${Math.round(acc)}m`;
+    }
+    renderLedBar(el.ledGpsStack, gpsBars, 'on-mint');
+
+    const cap = state.roadSpeedLimit ? Math.max(60, state.roadSpeedLimit * 1.15) : 120;
+    const spdBars = Math.round(Math.min(1, spd / cap) * 10);
+    renderLedBar(el.ledSpdStack, spdBars, 'on-sky');
+    el.ledSpdVal.textContent = `${spd}K`;
 
     if (pos.heading !== null && !Number.isNaN(pos.heading)) {
       el.headingText.textContent = `${Math.round(pos.heading)}° ${headingToCardinal(pos.heading)}`;
@@ -855,7 +884,8 @@
     el.speedoRing.classList.remove('warn', 'danger');
     el.speedoRing.classList.add(over ? 'danger' : 'warn');
 
-    // EVA 背景警戒（黃色慢閃）／警告（紅色快閃）
+    // EVA 背景警戒（黃色慢閃）／警告（紅色快閃），切換時隱藏巡航背景
+    el.evaCruiseBackdrop.classList.add('hidden');
     el.evaBackdrop.classList.remove('hidden', 'eva-danger');
     if (over) {
       el.evaBackdrop.classList.add('eva-danger');
@@ -911,6 +941,7 @@
     el.app.classList.remove('state-approaching', 'state-overspeed');
     el.evaBackdrop.classList.add('hidden');
     el.evaBackdrop.classList.remove('eva-danger');
+    el.evaCruiseBackdrop.classList.remove('hidden');
     el.speedoRing.classList.remove('warn', 'danger');
     if (state.settings.roadSpeedLimit && state.roadSpeedLimit && state.pos && state.pos.speedKmh > state.roadSpeedLimit + state.settings.tolerance) {
       el.speedoRing.classList.add('danger');
@@ -987,6 +1018,7 @@
           heading,
           altitude: c.altitude,
           altitudeAccuracy: c.altitudeAccuracy,
+          accuracy: c.accuracy,
           timestamp: geo.timestamp
         };
 
@@ -1180,6 +1212,7 @@
       heading: curHeading,
       altitude: sim.altitudeM,
       altitudeAccuracy: 6,
+      accuracy: 4,
       timestamp: Date.now()
     };
 
@@ -1437,6 +1470,8 @@
 
   // 啟動
   syncSettingsToUI();
+  renderLedBar(el.ledGpsStack, 6, 'on-mint');
+  renderLedBar(el.ledSpdStack, 0, 'on-sky');
   bindEvents();
   loadCameraDatabase();
   registerSW();

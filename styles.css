@@ -398,6 +398,51 @@ html, body {
   overflow: hidden;
 }
 
+/* 一般巡航：EVA-01 初號機插入栓（慢速同步波形＋左右即時 GPS/SPD 光條） */
+.eva-cruise-backdrop {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  border: 1.2px solid rgba(168, 85, 247, 0.3);
+  background: radial-gradient(circle at 50% 48%, rgba(16, 185, 129, 0.13) 0%, rgba(147, 51, 234, 0.14) 50%, rgba(5, 7, 18, 0.85) 100%);
+  overflow: hidden;
+  pointer-events: none;
+}
+.app-shell.hud-mode .eva-cruise-backdrop { display: none !important; }
+.eva-cruise-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes cruiseWaveL { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+@keyframes cruiseWaveR { 0% { transform: translateX(-50%); } 100% { transform: translateX(0); } }
+@keyframes cruiseSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.cruise-spin-cw { animation: cruiseSpin 34s linear infinite; }
+.cruise-spin-ccw { animation: cruiseSpin 48s linear infinite reverse; }
+.cruise-wave-head { position: absolute; top: 6px; left: 10px; right: 10px; }
+.cruise-wave-labels { display: flex; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 8.5px; font-weight: 800; letter-spacing: 2px; color: #6ee7b7; margin-bottom: 3px; }
+.cruise-wave-labels .violet-lbl { color: #d8b4fe; }
+.cruise-wave-box { position: relative; width: 100%; height: 40px; border-radius: 8px; overflow: hidden; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(52, 211, 153, 0.28); }
+.cruise-midline { position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(52, 211, 153, 0.22); }
+.cruise-wave { position: absolute; inset: 0; width: 200%; height: 100%; }
+.cruise-wave.w1 { animation: cruiseWaveL 6.8s linear infinite; }
+.cruise-wave.w2 { animation: cruiseWaveR 9.6s linear infinite; }
+.cruise-wave.w3 { animation: cruiseWaveL 13.5s linear infinite; }
+.cruise-led-col { position: absolute; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cruise-led-col.left { left: 10px; }
+.cruise-led-col.right { right: 10px; }
+.led-title { font-family: ui-monospace, monospace; font-size: 7.5px; font-weight: 900; color: #34d399; }
+.led-title.sky { color: #38bdf8; }
+.led-stack { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(52, 211, 153, 0.32); }
+.led-stack.sky { border-color: rgba(56, 189, 248, 0.32); }
+.led-seg { width: 15px; height: 4px; border-radius: 1px; background: rgba(255, 255, 255, 0.1); }
+.led-seg.on-mint { background: #34d399; }
+.led-seg.on-sky { background: #38bdf8; }
+.led-seg.on-violet { background: #c084fc; }
+.led-val { font-family: ui-monospace, monospace; font-size: 7.5px; font-weight: 700; color: #94a3b8; }
+.cruise-magi-triad { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.magi-row { display: flex; gap: 6px; }
+.magi-chip { font-family: ui-monospace, monospace; font-size: 7.5px; font-weight: 900; padding: 2px 8px; border-radius: 3px; letter-spacing: 1px; }
+.magi-chip.mint { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.65); }
+.magi-chip.violet { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.65); }
+.magi-chip.sky { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border: 1px solid rgba(125, 211, 252, 0.65); }
+
 .eva-backdrop {
   position: absolute;
   inset: 0;
@@ -423,7 +468,52 @@ html, body {
   animation: evaFastPulse 0.85s ease-in-out infinite;
 }
 
-.app-shell.hud-mode .eva-backdrop { display: none !important; }
+.app-shell.hud-mode /* 一般巡航：EVA-01 初號機插入栓（慢速同步波形＋左右即時 GPS/SPD 光條） */
+.eva-cruise-backdrop {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  border: 1.2px solid rgba(168, 85, 247, 0.3);
+  background: radial-gradient(circle at 50% 48%, rgba(16, 185, 129, 0.13) 0%, rgba(147, 51, 234, 0.14) 50%, rgba(5, 7, 18, 0.85) 100%);
+  overflow: hidden;
+  pointer-events: none;
+}
+.app-shell.hud-mode .eva-cruise-backdrop { display: none !important; }
+.eva-cruise-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes cruiseWaveL { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+@keyframes cruiseWaveR { 0% { transform: translateX(-50%); } 100% { transform: translateX(0); } }
+@keyframes cruiseSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.cruise-spin-cw { animation: cruiseSpin 34s linear infinite; }
+.cruise-spin-ccw { animation: cruiseSpin 48s linear infinite reverse; }
+.cruise-wave-head { position: absolute; top: 6px; left: 10px; right: 10px; }
+.cruise-wave-labels { display: flex; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 8.5px; font-weight: 800; letter-spacing: 2px; color: #6ee7b7; margin-bottom: 3px; }
+.cruise-wave-labels .violet-lbl { color: #d8b4fe; }
+.cruise-wave-box { position: relative; width: 100%; height: 40px; border-radius: 8px; overflow: hidden; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(52, 211, 153, 0.28); }
+.cruise-midline { position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(52, 211, 153, 0.22); }
+.cruise-wave { position: absolute; inset: 0; width: 200%; height: 100%; }
+.cruise-wave.w1 { animation: cruiseWaveL 6.8s linear infinite; }
+.cruise-wave.w2 { animation: cruiseWaveR 9.6s linear infinite; }
+.cruise-wave.w3 { animation: cruiseWaveL 13.5s linear infinite; }
+.cruise-led-col { position: absolute; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cruise-led-col.left { left: 10px; }
+.cruise-led-col.right { right: 10px; }
+.led-title { font-family: ui-monospace, monospace; font-size: 7.5px; font-weight: 900; color: #34d399; }
+.led-title.sky { color: #38bdf8; }
+.led-stack { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(52, 211, 153, 0.32); }
+.led-stack.sky { border-color: rgba(56, 189, 248, 0.32); }
+.led-seg { width: 15px; height: 4px; border-radius: 1px; background: rgba(255, 255, 255, 0.1); }
+.led-seg.on-mint { background: #34d399; }
+.led-seg.on-sky { background: #38bdf8; }
+.led-seg.on-violet { background: #c084fc; }
+.led-val { font-family: ui-monospace, monospace; font-size: 7.5px; font-weight: 700; color: #94a3b8; }
+.cruise-magi-triad { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.magi-row { display: flex; gap: 6px; }
+.magi-chip { font-family: ui-monospace, monospace; font-size: 7.5px; font-weight: 900; padding: 2px 8px; border-radius: 3px; letter-spacing: 1px; }
+.magi-chip.mint { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.65); }
+.magi-chip.violet { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.65); }
+.magi-chip.sky { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border: 1px solid rgba(125, 211, 252, 0.65); }
+
+.eva-backdrop { display: none !important; }
 
 @keyframes evaSlowPulse {
   0%, 100% { opacity: 0.28; }
