@@ -371,39 +371,39 @@ struct ContentView: View {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 18))
             } else {
-                HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("EVA-01 // SYNC NORMAL")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .tracking(2)
+                            .foregroundColor(Color(red: 0.20, green: 0.83, blue: 0.60))
+                        Spacer()
+                        Text(engine.isMonitoring || engine.isSimulating ? "ALL GREEN" : "STANDBY")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .tracking(1.5)
+                            .foregroundColor(Color(red: 0.78, green: 0.58, blue: 0.98))
+                    }
+                    Text(engine.isMonitoring || engine.isSimulating ? "前方道路安全監控中" : "車速與科技執法警示就緒")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(Color(white: 0.92))
+                    Text(engine.standbyPreviewText)
+                        .font(.system(size: 11.5))
+                        .foregroundColor(Color(white: 0.62))
+                        .lineLimit(1)
+                }
+                .padding(.vertical, 11)
+                .padding(.leading, 16)
+                .padding(.trailing, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(red: 0.04, green: 0.06, blue: 0.12).opacity(0.92))
+                .overlay(alignment: .leading) {
                     LinearGradient(
                         colors: [Color(red: 0.20, green: 0.83, blue: 0.60), Color(red: 0.66, green: 0.33, blue: 0.97), Color(red: 0.20, green: 0.83, blue: 0.60)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                     .frame(width: 5)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("EVA-01 // SYNC NORMAL")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                .tracking(2)
-                                .foregroundColor(Color(red: 0.20, green: 0.83, blue: 0.60))
-                            Spacer()
-                            Text(engine.isMonitoring || engine.isSimulating ? "ALL GREEN" : "STANDBY")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                .tracking(1.5)
-                                .foregroundColor(Color(red: 0.78, green: 0.58, blue: 0.98))
-                        }
-                        Text(engine.isMonitoring || engine.isSimulating ? "前方道路安全監控中" : "車速與科技執法警示就緒")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(Color(white: 0.92))
-                        Text(engine.standbyPreviewText)
-                            .font(.system(size: 11.5))
-                            .foregroundColor(Color(white: 0.62))
-                            .lineLimit(1)
-                    }
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 12)
                 }
-                .frame(maxWidth: .infinity)
-                .background(Color(red: 0.04, green: 0.06, blue: 0.12).opacity(0.92))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(red: 0.20, green: 0.83, blue: 0.60).opacity(0.38), lineWidth: 1.2))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
@@ -459,7 +459,7 @@ struct ContentView: View {
     // MARK: - 超大車速表（外圈縮小，接近執法點時背景顯示 EVA 黃色警戒／紅色警告閃爍）
 
     private func speedometerView(compact: Bool) -> some View {
-        let ringSize: CGFloat = compact ? 138 : 162
+        let ringSize: CGFloat = compact ? 132 : 148
         let hasAlert = (engine.activeAlert != nil)
         let isDanger = (engine.activeAlert?.isOverspeed == true)
         let ringColor: Color = {
@@ -509,18 +509,18 @@ struct ContentView: View {
 
             VStack(spacing: 2) {
                 Text("\(engine.currentSpeedKmh)")
-                    .font(.system(size: compact ? 58 : 74, weight: .black).monospacedDigit())
+                    .font(.system(size: compact ? 50 : 58, weight: .black).monospacedDigit())
                     .foregroundColor(speedColor)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
 
                 Text("KM/H")
-                    .font(.system(size: 12, weight: .heavy))
-                    .tracking(2.5)
+                    .font(.system(size: 11, weight: .heavy))
+                    .tracking(2)
                     .foregroundColor(.cyan)
 
                 Text("預警 \(engine.currentAlertRadiusM)m")
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .font(.system(size: 10, weight: .medium).monospacedDigit())
                     .foregroundColor(Color(white: 0.65))
                     .padding(.top, 1)
             }
@@ -671,12 +671,13 @@ struct ContentView: View {
             } label: {
                 VStack(spacing: 3) {
                     Image(systemName: engine.isMonitoring ? "stop.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .bold))
-                    Text(engine.isMonitoring ? "停止監控" : "開始監控")
-                        .font(.system(size: 11, weight: .heavy))
+                        .font(.system(size: 15, weight: .bold))
+                    Text(engine.isMonitoring ? "停止" : "監控")
+                        .font(.system(size: 10, weight: .heavy))
+                        .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                .padding(.vertical, 9)
                 .background(engine.isMonitoring ? Color.red : Color(red: 0.06, green: 0.72, blue: 0.50))
                 .foregroundColor(engine.isMonitoring ? .white : Color(red: 0.01, green: 0.17, blue: 0.13))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -684,7 +685,7 @@ struct ContentView: View {
 
             bottomToolButton(
                 icon: "pip.enter",
-                label: engine.pipManager.isPiPActive ? "關浮動" : "浮動PiP",
+                label: engine.pipManager.isPiPActive ? "關PiP" : "浮動PiP",
                 isActive: engine.pipManager.isPiPActive
             ) {
                 engine.togglePiP()
@@ -699,7 +700,7 @@ struct ContentView: View {
                 engine.showToast(engine.hudMode ? "已開啟 HUD 鏡像投影" : "已關閉 HUD 鏡像")
             }
 
-            bottomToolButton(icon: "plus.circle", label: "標記點位", isActive: false) {
+            bottomToolButton(icon: "plus.circle", label: "標記", isActive: false) {
                 showMarkDialog = true
             }
 
@@ -726,7 +727,7 @@ struct ContentView: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
+            .padding(.vertical, 9)
             .background(isActive ? Color.cyan.opacity(0.24) : Color(red: 0.07, green: 0.10, blue: 0.18))
             .foregroundColor(isActive ? .cyan : Color(white: 0.88))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(isActive ? Color.cyan : Color.white.opacity(0.14), lineWidth: 1))
