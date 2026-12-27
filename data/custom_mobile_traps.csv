@@ -1,0 +1,2 @@
+enabled,city,name,lat,lng,direction,speedLimit,note
+false,國道一號,範例：國道一號南向天橋／避車彎雷射熱點,25.052100,121.430500,北往南,100,注意天橋與路肩避車彎雷射測速

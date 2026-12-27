@@ -1,0 +1,36 @@
+name: Auto Update Taiwan Speed Cameras (Weekly)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 每週一台灣時間 04:00 (UTC 週日 20:00) 自動抓取全台最新官方執法點
+    - cron: '0 20 * * 0'
+
+permissions:
+  contents: write
+
+jobs:
+  update-cameras:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch latest official datasets & build cameras.json
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fetch_and_build.ps1
+
+      - name: Commit & push if camera data changed
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cameras.json data/cameras.js data/version.json data/elevation_cache.json data/summary.json ios/TWSpeedCam/Resources/cameras.json
+          if git diff --cached --quiet; then
+            echo "No changes in camera database."
+          else
+            DATE=$(date -u +"%Y-%m-%d")
+            git commit -m "chore(data): auto-update Taiwan speed cameras ($DATE) [skip ci]"
+            git push
+          fi

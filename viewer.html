@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣測速照相＆科技執法資料檢視地圖</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; background: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    header { padding: 10px 16px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; z-index: 500; }
+    .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #334155; color: #cbd5e1; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type="text"] { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 5px 10px; font-size: 13px; }
+    label.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 9px; border-radius: 999px; cursor: pointer; border: 1px solid #475569; user-select: none; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .map-wrap { position: relative; flex: 1; width: 100%; }
+    #map { width: 100%; height: 100%; }
+
+    /* 右側邊緣快速切換「高架 / 平面」小按鍵（未來 App 端也會沿用此邊緣操作設計） */
+    .edge-level-dock {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      border-right: none;
+      border-radius: 14px 0 0 14px;
+      padding: 6px 5px 6px 7px;
+      gap: 6px;
+      box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+    .edge-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      border-radius: 9px;
+      padding: 8px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 52px;
+      transition: all 0.15s ease;
+    }
+    .edge-btn:hover { background: #334155; }
+    .edge-btn.active-all { background: #10b981; border-color: #34d399; color: #052e16; }
+    .edge-btn.active-elevated { background: #f59e0b; border-color: #fbbf24; color: #451a03; }
+    .edge-btn.active-surface { background: #0ea5e9; border-color: #38bdf8; color: #082f49; }
+    .edge-sub { font-size: 10px; font-weight: 500; opacity: 0.85; }
+
+    .popup-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; color: #0f172a; }
+    .popup-row { font-size: 12px; color: #334155; margin: 2px 0; }
+    .popup-tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; color: #fff; margin-right: 4px; margin-top: 4px; }
+    .level-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span>台灣測速＆科技執法資料地圖</span>
+      <span id="statBadge" class="badge">載入中...</span>
+    </div>
+    <div class="controls">
+      <select id="cityFilter"><option value="">全部縣市／國道</option></select>
+      <input id="searchInput" type="text" placeholder="搜尋路段／路口關鍵字..." />
+      <label class="chip"><input type="checkbox" class="typeToggle" value="speed" checked /><span class="dot" style="background:#ef4444"></span>固定測速</label>
+      <label class="chip"><input type="checkbox" class="typeToggle" value="tech_enforcement" checked /><span class="dot" style="background:#8b5cf6"></span>科技執法</label>
+      <label class="chip"><input type="checkbox" class="typeToggle" value="section_speed" checked /><span class="dot" style="background:#f97316"></span>區間測速</label>
+      <label class="chip"><input type="checkbox" class="typeToggle" value="red_light" checked /><span class="dot" style="background:#ec4899"></span>闖紅燈</label>
+      <label class="chip"><input type="checkbox" class="typeToggle" value="mobile_laser" checked /><span class="dot" style="background:#eab308"></span>移動／雷射熱點</label>
+      <label class="chip"><input type="checkbox" class="typeToggle" value="parking_tech" checked /><span class="dot" style="background:#06b6d4"></span>違停科技執法</label>
+    </div>
+  </header>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+    <!-- 右側邊緣快速切換「全部 / 高架 / 平面」小按鍵 -->
+    <div class="edge-level-dock" title="右側邊緣快速切換路層（模擬行車誤判時一鍵切換）">
+      <button class="edge-btn active-all" data-mode="all">
+        <span>全部</span>
+        <span class="edge-sub">自動</span>
+      </button>
+      <button class="edge-btn" data-mode="elevated">
+        <span>高架</span>
+        <span class="edge-sub">國道/快</span>
+      </button>
+      <button class="edge-btn" data-mode="surface">
+        <span>平面</span>
+        <span class="edge-sub">市區</span>
+      </button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.js"></script>
+  <script src="data/cameras.js"></script>
+  <script>
+    const TYPE_META = {
+      speed:            { label: '固定測速', color: '#ef4444' },
+      tech_enforcement: { label: '科技執法', color: '#8b5cf6' },
+      section_speed:    { label: '區間測速', color: '#f97316' },
+      red_light:        { label: '闖紅燈照相', color: '#ec4899' },
+      mobile_laser:     { label: '移動／雷射熱點', color: '#eab308' },
+      parking_tech:     { label: '違停科技執法', color: '#06b6d4' }
+    };
+
+    const LEVEL_META = {
+      elevated: { label: '高架／快速／國道', bg: '#fef3c7', fg: '#92400e', ring: '#fbbf24' },
+      surface:  { label: '平面道路',         bg: '#e0f2fe', fg: '#075985', ring: '#ffffff' },
+      tunnel:   { label: '隧道／地下道',     bg: '#e2e8f0', fg: '#334155', ring: '#94a3b8' },
+      bridge:   { label: '橋樑',             bg: '#ffedd5', fg: '#9a3412', ring: '#fdba74' },
+      ramp:     { label: '交流道／匝道',     bg: '#fce7f3', fg: '#9d174d', ring: '#f472b6' }
+    };
+
+    let roadMode = 'all'; // 'all' | 'elevated' | 'surface'
+
+    const map = L.map('map').setView([23.85, 120.95], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let clusterGroup = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 45 });
+    let sectionLines = L.layerGroup().addTo(map);
+    map.addLayer(clusterGroup);
+
+    const data = window.CAMERAS_DATA;
+    if (!data || !data.cameras) {
+      document.getElementById('statBadge').textContent = '找不到 data/cameras.js，請先執行 scripts/fetch_and_build.ps1';
+    } else {
+      const cameras = data.cameras;
+      const citySelect = document.getElementById('cityFilter');
+      const cityCounts = {};
+      cameras.forEach(c => { cityCounts[c.city || '未分類'] = (cityCounts[c.city || '未分類'] || 0) + 1; });
+      Object.entries(cityCounts).sort((a, b) => b[1] - a[1]).forEach(([city, cnt]) => {
+        const opt = document.createElement('option');
+        opt.value = city;
+        opt.textContent = `${city} (${cnt})`;
+        citySelect.appendChild(opt);
+      });
+
+      function makeIcon(color, roadLevel) {
+        const lm = LEVEL_META[roadLevel] || LEVEL_META.surface;
+        const border = roadLevel === 'elevated' ? `2.5px solid ${lm.ring}` : '2px solid #fff';
+        const shape = roadLevel === 'elevated' ? 'border-radius:3px;transform:rotate(45deg);' : 'border-radius:50%;';
+        return L.divIcon({
+          className: '',
+          html: `<div style="width:14px;height:14px;${shape}background:${color};border:${border};box-shadow:0 1px 4px rgba(0,0,0,.55);"></div>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
+        });
+      }
+
+      function matchesRoadMode(c) {
+        const lvl = c.roadLevel || 'surface';
+        if (roadMode === 'all') return true;
+        if (roadMode === 'elevated') return lvl === 'elevated' || lvl === 'ramp' || lvl === 'tunnel';
+        if (roadMode === 'surface') return lvl === 'surface' || lvl === 'bridge' || lvl === 'ramp';
+        return true;
+      }
+
+      function render() {
+        const selectedCity = citySelect.value;
+        const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+        const enabledTypes = new Set(Array.from(document.querySelectorAll('.typeToggle:checked')).map(el => el.value));
+
+        clusterGroup.clearLayers();
+        sectionLines.clearLayers();
+
+        const filtered = cameras.filter(c => {
+          if (!enabledTypes.has(c.type)) return false;
+          if (!matchesRoadMode(c)) return false;
+          if (selectedCity && (c.city || '未分類') !== selectedCity) return false;
+          if (kw) {
+            const hay = `${c.city} ${c.district} ${c.address} ${(c.items || []).join(' ')}`.toLowerCase();
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        });
+
+        const markers = [];
+        filtered.forEach(c => {
+          const meta = TYPE_META[c.type] || { label: c.type, color: '#64748b' };
+          const lm = LEVEL_META[c.roadLevel] || LEVEL_META.surface;
+          const m = L.marker([c.lat, c.lng], { icon: makeIcon(meta.color, c.roadLevel) });
+          const limitStr = c.speedLimit ? `${c.speedLimit} km/h` : '未標示';
+          const dirStr = c.direction ? `${c.direction}${c.bearings && c.bearings.length ? ` (${c.bearings.join('°/')}°)` : ''}` : '雙向／未標示';
+          const altStr = (c.altitude !== null && c.altitude !== undefined)
+            ? `推估 ${c.altitude}m（地表 ${c.groundElevation}m）`
+            : '無高度資料';
+          const itemsHtml = (c.items || []).map(it => `<span class="popup-tag" style="background:${meta.color}">${it}</span>`).join('');
+          m.bindPopup(`
+            <div class="popup-title">
+              [${meta.label}] ${c.city}${c.district ? ' ' + c.district : ''}
+              <span class="level-pill" style="background:${lm.bg};color:${lm.fg}">${lm.label}</span>
+            </div>
+            <div class="popup-row"><strong>地點：</strong>${c.address || '(無路段說明)'}</div>
+            <div class="popup-row"><strong>速限：</strong>${limitStr} ｜ <strong>方向：</strong>${dirStr}</div>
+            <div class="popup-row"><strong>海拔高度：</strong>${altStr}</div>
+            <div class="popup-row"><strong>座標：</strong>${c.lat}, ${c.lng} ｜ <strong>ID：</strong>${c.id}</div>
+            <div>${itemsHtml}</div>
+          `);
+          markers.push(m);
+
+          if (c.endLat && c.endLng) {
+            L.polyline([[c.lat, c.lng], [c.endLat, c.endLng]], { color: '#f97316', weight: 4, dashArray: '6,6' }).addTo(sectionLines);
+          }
+        });
+
+        clusterGroup.addLayers(markers);
+        const modeLabel = roadMode === 'all' ? '全部路層' : (roadMode === 'elevated' ? '高架模式' : '平面模式');
+        document.getElementById('statBadge').textContent = `${modeLabel}：顯示 ${filtered.length} / 總計 ${cameras.length} 筆（更新：${data.version}）`;
+
+        if (selectedCity && filtered.length > 0) {
+          const bounds = L.latLngBounds(filtered.map(c => [c.lat, c.lng]));
+          map.fitBounds(bounds.pad(0.15));
+        }
+      }
+
+      document.querySelectorAll('.edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          roadMode = btn.dataset.mode;
+          document.querySelectorAll('.edge-btn').forEach(b => {
+            b.classList.remove('active-all', 'active-elevated', 'active-surface');
+          });
+          btn.classList.add(`active-${roadMode}`);
+          render();
+        });
+      });
+
+      citySelect.addEventListener('change', render);
+      document.getElementById('searchInput').addEventListener('input', render);
+      document.querySelectorAll('.typeToggle').forEach(el => el.addEventListener('change', render));
+      render();
+    }
+  </script>
+</body>
+</html>

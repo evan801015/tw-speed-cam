@@ -1,0 +1,19 @@
+{
+  "name": "TW 車速與科技執法警示",
+  "short_name": "車速警示",
+  "description": "台灣個人汽車專用 GPS 測速照相、闖紅燈與科技執法語音預警儀表板",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050811",
+  "theme_color": "#050811",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

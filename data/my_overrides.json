@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "note": "個人自訂點位、路層／高度實測校正與誤報忽略清單，每次更新官方資料時不會覆蓋本檔案",
+  "ignoredIds": [],
+  "cameraPatches": {
+    "_example_id_do_not_match": {
+      "roadLevel": "elevated",
+      "altitude": 24.5,
+      "speedLimit": 70
+    }
+  },
+  "customCameras": [
+    {
+      "id": "custom_example_01",
+      "enabled": false,
+      "type": "speed",
+      "roadLevel": "surface",
+      "city": "臺北市",
+      "district": "信義區",
+      "address": "範例：自訂常經路段測速點",
+      "lat": 25.033964,
+      "lng": 121.564468,
+      "groundElevation": 12.0,
+      "altitude": 12.0,
+      "direction": "西向東",
+      "bearings": [90],
+      "speedLimit": 50,
+      "items": ["測速"]
+    }
+  ]
+}

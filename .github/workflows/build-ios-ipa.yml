@@ -1,0 +1,60 @@
+name: Build iOS IPA (Unsigned for SideStore / AltStore)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'ios/**'
+      - 'data/cameras.json'
+      - '.github/workflows/build-ios-ipa.yml'
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync latest cameras.json into iOS bundle
+        run: |
+          mkdir -p ios/TWSpeedCam/Resources
+          cp data/cameras.json ios/TWSpeedCam/Resources/cameras.json
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build Release iOS App (unsigned arm64)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project TWSpeedCam.xcodeproj \
+            -scheme TWSpeedCam \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+      - name: Package Payload into TWSpeedCam.ipa
+        working-directory: ios
+        run: |
+          mkdir -p dist/Payload
+          cp -r build/Build/Products/Release-iphoneos/TWSpeedCam.app dist/Payload/
+          cd dist
+          zip -qry TWSpeedCam.ipa Payload
+          ls -lh TWSpeedCam.ipa
+
+      - name: Upload TWSpeedCam.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TWSpeedCam-iOS-IPA
+          path: ios/dist/TWSpeedCam.ipa
+          retention-days: 30

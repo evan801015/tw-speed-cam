@@ -1,0 +1,336 @@
+{
+    "generatedAt":  "2026-12-27T09:33:41+08:00",
+    "rawTotal":  2825,
+    "dedupedTotal":  2630,
+    "mergedDuplicates":  195,
+    "byType":  {
+                   "tech_enforcement":  591,
+                   "parking_tech":  47,
+                   "red_light":  233,
+                   "speed":  1716,
+                   "section_speed":  43
+               },
+    "byRoadLevel":  {
+                        "elevated":  280,
+                        "tunnel":  58,
+                        "surface":  2228,
+                        "ramp":  33,
+                        "bridge":  31
+                    },
+    "byCity":  {
+                   "金門縣":  45,
+                   "國道六號":  4,
+                   "新北市":  306,
+                   "高雄市":  350,
+                   "國道五號":  20,
+                   "澎湖縣":  36,
+                   "國道八號":  2,
+                   "國道一號":  77,
+                   "苗栗縣":  66,
+                   "花蓮縣":  36,
+                   "屏東縣":  105,
+                   "國道十號":  4,
+                   "國道":  10,
+                   "臺南市":  136,
+                   "國道3甲":  1,
+                   "雲林縣":  104,
+                   "新竹市":  102,
+                   "南投縣":  31,
+                   "臺東縣":  18,
+                   "國道三號":  51,
+                   "宜蘭縣":  75,
+                   "基隆市":  78,
+                   "臺北市":  191,
+                   "桃園市":  272,
+                   "彰化縣":  104,
+                   "嘉義市":  13,
+                   "新竹縣":  85,
+                   "國道四號":  3,
+                   "嘉義縣":  28,
+                   "臺2已線":  1,
+                   "國道二號":  5,
+                   "臺中市":  271
+               },
+    "sources":  [
+                    {
+                        "id":  "npa_7320",
+                        "datasetId":  "7320",
+                        "name":  "內政部警政署 - 全國測速執法設置點(含國道)",
+                        "status":  "OK",
+                        "count":  1909,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "npa_100856",
+                        "datasetId":  "100856",
+                        "name":  "國道公路警察局 - 闖紅燈照相地點",
+                        "status":  "OK",
+                        "count":  10,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "taipei_tech_135957",
+                        "datasetId":  "135957",
+                        "name":  "臺北市 - 智慧管理科技執法設備",
+                        "status":  "OK",
+                        "count":  95,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "ntpc_section_126156",
+                        "datasetId":  "126156",
+                        "name":  "新北市 - 區間平均速率執法設備",
+                        "status":  "OK",
+                        "count":  14,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "ntpc_intersection_164507",
+                        "datasetId":  "164507",
+                        "name":  "新北市 - 路口安全自動偵測系統(科技執法)",
+                        "status":  "OK",
+                        "count":  110,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "ntpc_parking_124139",
+                        "datasetId":  "124139",
+                        "name":  "新北市 - 違規停車自動偵測系統",
+                        "status":  "OK",
+                        "count":  17,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "taoyuan_tech_178168",
+                        "datasetId":  "178168",
+                        "name":  "桃園市 - 科技執法設備地點",
+                        "status":  "OK",
+                        "count":  141,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "hsinchucity_tech_178144",
+                        "datasetId":  "178144",
+                        "name":  "新竹市 - 科技執法點位資訊",
+                        "status":  "OK",
+                        "count":  34,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "hsinchucounty_tech_109336",
+                        "datasetId":  "109336",
+                        "name":  "新竹縣 - 固定式科學儀器執法設備",
+                        "status":  "OK",
+                        "count":  21,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "hsinchucounty_section_172950",
+                        "datasetId":  "172950",
+                        "name":  "新竹縣 - 區間平均速率裝置",
+                        "status":  "OK",
+                        "count":  2,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "hsinchucounty_parking_173210",
+                        "datasetId":  "173210",
+                        "name":  "新竹縣 - 違規停車自動執法設備",
+                        "status":  "OK",
+                        "count":  4,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "taichung_tech_170673",
+                        "datasetId":  "170673",
+                        "name":  "臺中市 - 科技執法取締地點",
+                        "status":  "OK",
+                        "count":  81,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "taichung_section_172725",
+                        "datasetId":  "172725",
+                        "name":  "臺中市 - 區間平均速率執法",
+                        "status":  "OK",
+                        "count":  3,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "taichung_mobile_170672",
+                        "datasetId":  "170672",
+                        "name":  "臺中市 - 移動式測速常出沒點",
+                        "status":  "OK",
+                        "count":  0,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "changhua_tech_172905",
+                        "datasetId":  "172905",
+                        "name":  "彰化縣 - 固定式科技執法設備",
+                        "status":  "OK",
+                        "count":  57,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "changhua_section_178161",
+                        "datasetId":  "178161",
+                        "name":  "彰化縣 - 區間測速設備",
+                        "status":  "OK",
+                        "count":  1,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "nantou_section_171261",
+                        "datasetId":  "171261",
+                        "name":  "南投縣 - 區間平均速率執法設備",
+                        "status":  "OK",
+                        "count":  2,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "nantou_tech_176021",
+                        "datasetId":  "176021",
+                        "name":  "南投縣 - 科技執法禁駛路段設備",
+                        "status":  "OK",
+                        "count":  2,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "yunlin_tech_178357",
+                        "datasetId":  "178357",
+                        "name":  "雲林縣 - 科技執法設備設置地點",
+                        "status":  "OK",
+                        "count":  22,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "chiayicity_52544",
+                        "datasetId":  "52544",
+                        "name":  "嘉義市 - 固定式測速及闖紅燈照相",
+                        "status":  "OK",
+                        "count":  11,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "chiayicounty_tech_178140",
+                        "datasetId":  "178140",
+                        "name":  "嘉義縣 - 固定式科技執法設置地點",
+                        "status":  "OK",
+                        "count":  13,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_redlight_169077",
+                        "datasetId":  "169077",
+                        "name":  "高雄市 - 租賃式闖紅燈科技執法",
+                        "status":  "OK",
+                        "count":  9,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_parking_169078",
+                        "datasetId":  "169078",
+                        "name":  "高雄市 - 科技執法違規停車監測",
+                        "status":  "OK",
+                        "count":  2,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_section_169081",
+                        "datasetId":  "169081",
+                        "name":  "高雄市 - 區間平均速率執法",
+                        "status":  "OK",
+                        "count":  6,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_intersection_176561",
+                        "datasetId":  "176561",
+                        "name":  "高雄市 - 115年路口科技執法監測",
+                        "status":  "OK",
+                        "count":  91,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_traffic_176558",
+                        "datasetId":  "176558",
+                        "name":  "高雄市 - 115年交通局建置科技執法",
+                        "status":  "OK",
+                        "count":  12,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_ped_176555",
+                        "datasetId":  "176555",
+                        "name":  "高雄市 - 115年不停讓行人科技執法",
+                        "status":  "OK",
+                        "count":  28,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_ped2_177827",
+                        "datasetId":  "177827",
+                        "name":  "高雄市 - 115年租賃式不停讓行人科技執法",
+                        "status":  "OK",
+                        "count":  7,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_lrt_176560",
+                        "datasetId":  "176560",
+                        "name":  "高雄市 - 115年輕軌沿線科技執法",
+                        "status":  "OK",
+                        "count":  78,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kaohsiung_restrict_176551",
+                        "datasetId":  "176551",
+                        "name":  "高雄市 - 115年限制車種違規駛入科技執法",
+                        "status":  "OK",
+                        "count":  10,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "pingtung_tech_159972",
+                        "datasetId":  "159972",
+                        "name":  "屏東縣 - 科技執法路段及項目",
+                        "status":  "OK",
+                        "count":  13,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "taitung_tech_179007",
+                        "datasetId":  "179007",
+                        "name":  "臺東縣 - 115年固定式照相暨科技執法",
+                        "status":  "OK",
+                        "count":  2,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "penghu_tech_172940",
+                        "datasetId":  "172940",
+                        "name":  "澎湖縣 - 科技執法地點",
+                        "status":  "OK",
+                        "count":  4,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kinmen_section_178120",
+                        "datasetId":  "178120",
+                        "name":  "金門縣 - 區間測速設備",
+                        "status":  "OK",
+                        "count":  2,
+                        "error":  ""
+                    },
+                    {
+                        "id":  "kinmen_tech_178121",
+                        "datasetId":  "178121",
+                        "name":  "金門縣 - 科技執法設備",
+                        "status":  "OK",
+                        "count":  12,
+                        "error":  ""
+                    }
+                ]
+}

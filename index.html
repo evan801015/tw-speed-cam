@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="車速警示" />
+  <meta name="theme-color" content="#050811" />
+  <title>TW 車速與科技執法警示</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 頂部狀態列 -->
+    <header class="top-bar">
+      <div class="status-group">
+        <span id="gpsDot" class="status-dot idle"></span>
+        <span id="gpsStatus" class="status-text">待機中</span>
+        <span id="effectiveLevelPill" class="level-badge auto">自動｜平面</span>
+      </div>
+      <div class="telemetry-group">
+        <span id="roadNameText" class="tel-pill road-name hidden"></span>
+        <span id="headingText" class="tel-pill">--° --</span>
+        <span id="altText" class="tel-pill">海拔 --m</span>
+      </div>
+    </header>
+
+    <!-- 主顯示區域（支援 HUD 鏡像翻轉） -->
+    <main id="hudCanvas" class="main-stage">
+      <!-- 警報雷達卡片 -->
+      <section id="alertCard" class="alert-card standby" aria-live="polite">
+        <div id="alertStandbyView" class="alert-standby">
+          <div class="standby-title">前方道路安全監控中</div>
+          <div id="nextCamPreview" class="standby-sub">尚未啟動定位，點擊下方「開始監控」或「模擬測試」</div>
+        </div>
+
+        <div id="alertActiveView" class="alert-active hidden">
+          <div class="alert-top-row">
+            <div class="alert-meta">
+              <span id="alertTypeBadge" class="type-badge speed">固定測速</span>
+              <span id="alertLevelBadge" class="road-pill">平面道路</span>
+              <span id="alertDirText" class="dir-text">北向南</span>
+            </div>
+            <button id="btnIgnoreCam" class="ignore-btn" type="button" title="將此點加入個人忽略清單">✕ 忽略誤報</button>
+          </div>
+
+          <div class="alert-main-row">
+            <div class="speed-sign-wrap">
+              <div id="alertSpeedSign" class="tw-speed-sign">50</div>
+              <div class="sign-caption">速限</div>
+            </div>
+            <div class="alert-info">
+              <div class="dist-row">
+                <span id="alertDistNum" class="dist-num">420</span>
+                <span class="dist-unit">公尺</span>
+                <span id="alertOverTag" class="over-tag hidden">已超速！</span>
+              </div>
+              <div id="alertAddress" class="alert-address">臺北市信義區基隆路一段</div>
+              <div id="alertItems" class="alert-items"></div>
+            </div>
+          </div>
+
+          <div class="dist-progress-track">
+            <div id="alertDistBar" class="dist-progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區間測速即時平均車速橫幅 -->
+      <section id="sectionBanner" class="section-banner hidden">
+        <div class="section-left">
+          <span class="section-title">區間測速監控中</span>
+          <span id="sectionRoad" class="section-sub">--</span>
+        </div>
+        <div class="section-metrics">
+          <div class="sec-box">
+            <span class="sec-label">平均時速</span>
+            <span id="sectionAvgSpeed" class="sec-val">0</span>
+          </div>
+          <div class="sec-box">
+            <span class="sec-label">剩餘距離</span>
+            <span id="sectionRemDist" class="sec-val">--m</span>
+          </div>
+          <button id="btnClearSection" class="sec-close" type="button">結束</button>
+        </div>
+      </section>
+
+      <!-- 車速表核心（外圈縮小＋EVA 左右直式警戒／警告閃爍背景） -->
+      <section class="speedo-stage">
+        <div id="evaBackdrop" class="eva-backdrop hidden" aria-hidden="true">
+          <div class="eva-band top">
+            <div class="eva-stripes"></div>
+            <div id="evaTopEn" class="eva-en">CAUTION // ENFORCEMENT</div>
+          </div>
+          <div class="eva-sides">
+            <div id="evaZhLeft" class="eva-zh-vert"><span>警</span><span>戒</span></div>
+            <div id="evaZhRight" class="eva-zh-vert"><span>警</span><span>戒</span></div>
+          </div>
+          <div class="eva-band bottom">
+            <div id="evaBotEn" class="eva-en">ALERT // CAMERA AHEAD</div>
+            <div class="eva-stripes"></div>
+          </div>
+        </div>
+        <div class="speedo-ring" id="speedoRing">
+          <div id="speedValue" class="speed-value">0</div>
+          <div class="speed-unit">KM/H</div>
+          <div id="speedSubHint" class="speed-sub-hint">預警 300m</div>
+        </div>
+      </section>
+
+      <!-- 模擬模式即時控制列（僅模擬時顯示） -->
+      <section id="simBar" class="sim-bar hidden">
+        <div class="sim-row">
+          <span id="simRouteLabel" class="sim-label">模擬路線中</span>
+          <button id="btnStopSim" class="sim-stop-btn" type="button">停止模擬</button>
+        </div>
+        <div class="sim-row">
+          <label for="simSpeedSlider" class="sim-speed-lbl">模擬車速：<strong id="simSpeedReadout">70</strong> km/h</label>
+          <input id="simSpeedSlider" type="range" min="25" max="130" step="5" value="70" />
+        </div>
+      </section>
+    </main>
+
+    <!-- 左下角圓形「自動」按鍵：點擊往右橫向展開同尺寸圓鈕（高架／平面） -->
+    <div id="modeMenuBackdrop" class="mode-menu-backdrop hidden"></div>
+    <aside class="corner-mode-dock" aria-label="路層快速切換">
+      <button id="btnModeTrigger" class="mode-trigger active-auto" type="button">
+        <span id="modeTriggerIcon" class="mode-ico">◎</span>
+        <span id="modeTriggerLabel" class="mode-lbl">自動</span>
+      </button>
+      <div id="roadModeMenu" class="mode-popup hidden">
+        <button id="btnModeElevated" class="mode-circle-opt opt-elevated" data-mode="elevated" type="button">
+          <span class="mode-ico">▲</span><span class="mode-lbl">高架</span>
+        </button>
+        <button id="btnModeSurface" class="mode-circle-opt opt-surface" data-mode="surface" type="button">
+          <span class="mode-ico">▬</span><span class="mode-lbl">平面</span>
+        </button>
+        <button id="btnModeAuto" class="mode-circle-opt opt-auto hidden" data-mode="auto" type="button">
+          <span class="mode-ico">◎</span><span class="mode-lbl">自動</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 右下角：純圓形目前路段速限圖示（與左下角「自動」圓鍵統一尺寸） -->
+    <div id="roadLimitBadge" class="corner-road-limit" title="目前路段速限 (OpenStreetMap)">
+      <div id="roadLimitCircle" class="road-limit-circle empty">--</div>
+    </div>
+
+    <!-- 底部主要控制列 -->
+    <footer class="bottom-bar">
+      <button id="btnToggleMonitor" class="ctrl-btn primary" type="button">
+        <span class="ctrl-icon">▶</span>
+        <span id="monitorBtnLabel">開始監控</span>
+      </button>
+      <button id="btnHud" class="ctrl-btn" type="button">
+        <span class="ctrl-icon">⇄</span>
+        <span>HUD</span>
+      </button>
+      <button id="btnMarkCam" class="ctrl-btn" type="button">
+        <span class="ctrl-icon">＋</span>
+        <span>標記點位</span>
+      </button>
+      <button id="btnOpenSim" class="ctrl-btn" type="button">
+        <span class="ctrl-icon">◈</span>
+        <span>模擬測試</span>
+      </button>
+      <button id="btnOpenSettings" class="ctrl-btn" type="button">
+        <span class="ctrl-icon">⚙</span>
+        <span>設定</span>
+      </button>
+    </footer>
+
+    <!-- 浮動 Toast 訊息 -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- 設定 / 模擬測試 / 個人點位抽屜 -->
+    <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+    <section id="drawer" class="drawer hidden" aria-modal="true">
+      <div class="drawer-header">
+        <h2 id="drawerTitle">設定與工具</h2>
+        <button id="btnCloseDrawer" class="drawer-close" type="button">完成</button>
+      </div>
+
+      <!-- 模擬測試分頁內容 -->
+      <div id="simDrawerBody" class="drawer-body hidden">
+        <p class="drawer-hint">免出門即可在電腦或 iPhone 上實測預警距離、語音播報與右側邊緣「高架／平面」切換過濾效果：</p>
+        <div class="sim-cards">
+          <button class="sim-choice" data-sim="elevated_vs_surface" type="button">
+            <div class="sim-choice-title">1. 台北高架 vs 平面混合實測</div>
+            <div class="sim-choice-desc">沿臺北市高架與平面重疊路段行駛，點右側「高架／平面」按鍵可立刻體驗過濾差異</div>
+          </button>
+          <button class="sim-choice" data-sim="freeway" type="button">
+            <div class="sim-choice-title">2. 國道一號高速測速模擬</div>
+            <div class="sim-choice-desc">以 115 km/h 模擬國道一號行駛，測試 1,000 公尺動態提前預警與超速急促警示</div>
+          </button>
+          <button class="sim-choice" data-sim="city_tech" type="button">
+            <div class="sim-choice-title">3. 市區路口科技執法巡航</div>
+            <div class="sim-choice-desc">模擬市區 55 km/h 行駛經過多個科技執法與闖紅燈路口，測試語音播報取締項目</div>
+          </button>
+        </div>
+        <button id="btnTestVoice" class="drawer-action-btn" type="button">🔊 測試中文語音與警示音效</button>
+      </div>
+
+      <!-- 設定分頁內容 -->
+      <div id="settingsDrawerBody" class="drawer-body hidden">
+        <div class="setting-item">
+          <div>
+            <div class="setting-name">語音播報提醒 (中文 TTS)</div>
+            <div class="setting-desc">接近鏡頭時以中文唸出距離、類型與取締項目</div>
+          </div>
+          <input id="optVoice" type="checkbox" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-name">未超速時僅輕聲提示</div>
+            <div class="setting-desc">車速未超過限速時只播一聲輕音，減少日常聽覺疲勞</div>
+          </div>
+          <input id="optQuietUnderLimit" type="checkbox" class="toggle-switch" />
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-name">自動偵測目前路段速限與路名 (OSM)</div>
+            <div class="setting-desc">連網時依所在道路與高架／平面狀態查詢速限，無網路時自動忽略</div>
+          </div>
+          <input id="optRoadSpeedLimit" type="checkbox" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-name">提醒移動式／雷射常出沒熱點</div>
+            <div class="setting-desc">包含官方公告之移動式測速點與個人標記之國道雷射／三腳架熱點</div>
+          </div>
+          <input id="optMobileLaser" type="checkbox" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-name">提醒違規停車科技執法</div>
+            <div class="setting-desc">純開車經過不打算臨停時可關閉，減少市區干擾</div>
+          </div>
+          <input id="optParkingTech" type="checkbox" class="toggle-switch" />
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-name">離開高架／上高速自動交棒回「自動」</div>
+            <div class="setting-desc">高架塞車時絕不誤切回平面；實際離開高架或靜止 15 分鐘後才自動復歸</div>
+          </div>
+          <input id="optAutoRevertMode" type="checkbox" class="toggle-switch" checked />
+        </div>
+
+        <div class="setting-item column">
+          <div class="setting-row-between">
+            <span class="setting-name">提前預警距離倍率</span>
+            <strong id="optDistMultVal">1.0x</strong>
+          </div>
+          <input id="optDistMult" type="range" min="0.7" max="1.5" step="0.1" value="1.0" />
+          <div class="setting-desc">1.0x 預設：市區 300m、快速 750m、國道 1,000m</div>
+        </div>
+
+        <div class="setting-item column">
+          <div class="setting-row-between">
+            <span class="setting-name">超速寬容值（緩衝）</span>
+            <strong id="optToleranceVal">+5 km/h</strong>
+          </div>
+          <input id="optTolerance" type="range" min="0" max="15" step="1" value="5" />
+          <div class="setting-desc">例如限速 70、緩衝 +5，超過 75 才觸發紅框超速警告</div>
+        </div>
+
+        <hr class="drawer-sep" />
+
+        <div class="personal-stats">
+          <div>載入點位：<strong id="dbCountText">載入中...</strong></div>
+          <div>自訂：<strong id="customCount">0</strong> 筆</div>
+          <div>忽略：<strong id="ignoredCount">0</strong> 筆</div>
+        </div>
+
+        <div class="drawer-btn-grid">
+          <button id="btnExportOverrides" class="drawer-action-btn" type="button">匯出個人設定 JSON</button>
+          <button id="btnResetIgnored" class="drawer-action-btn secondary" type="button">清除忽略清單</button>
+        </div>
+
+        <a class="drawer-link-btn" href="viewer.html" target="_blank" rel="noopener">🗺 開啟全台點位互動地圖</a>
+      </div>
+    </section>
+  </div>
+
+  <!-- 雙模式資料載入：file:// 時自動回退 cameras.js；HTTP/HTTPS 時由 fetch 載入 cameras.json -->
+  <script src="data/cameras.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
