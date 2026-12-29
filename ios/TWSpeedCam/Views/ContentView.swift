@@ -722,22 +722,23 @@ struct ContentView: View {
                 showSettingsSheet = true
             }
 
-            // 實體「關閉」按鈕：徹底停止背景定位並結束 App
+            // 實體「關閉」按鈕：與左側按鈕統一深紫底框，僅電源圖示顯示紅色
             Button {
                 showQuitConfirm = true
             } label: {
                 VStack(spacing: 4) {
                     Image(systemName: "power")
                         .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(Color(red: 1.0, green: 0.28, blue: 0.30))
                     Text("關閉")
-                        .font(.system(size: 11.5, weight: .heavy))
+                        .font(.system(size: 11.5, weight: .bold))
+                        .foregroundColor(Color(white: 0.92))
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
-                .background(Color(red: 0.58, green: 0.08, blue: 0.14))
-                .foregroundColor(.white)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.65), lineWidth: 1.2))
+                .background(Color(red: 0.13, green: 0.06, blue: 0.26))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(evaPurple.opacity(0.48), lineWidth: 1.2))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }

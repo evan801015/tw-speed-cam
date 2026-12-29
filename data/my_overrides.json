@@ -11,6 +11,23 @@
   },
   "customCameras": [
     {
+      "id": "custom_ym_01",
+      "enabled": true,
+      "type": "speed",
+      "roadLevel": "surface",
+      "city": "桃園市",
+      "district": "楊梅區",
+      "address": "中山南路789號(台1線中山南路801巷旁)",
+      "lat": 24.901346,
+      "lng": 121.122593,
+      "groundElevation": 146.0,
+      "altitude": 146.0,
+      "direction": "雙向",
+      "bearings": [],
+      "speedLimit": 60,
+      "items": ["固定測速"]
+    },
+    {
       "id": "custom_example_01",
       "enabled": false,
       "type": "speed",

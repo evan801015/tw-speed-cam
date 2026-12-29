@@ -89,21 +89,26 @@ function Parse-CombinedCoord([string]$Val) {
 function Parse-Bearings([string]$Dir) {
     if ([string]::IsNullOrWhiteSpace($Dir)) { return @() }
     $d = $Dir.Trim()
-    if ($d -match '雙向|全向|各向|四向|兩向|不限') {
-        if ($d -match '南北|北南') { return @(0, 180) }
-        if ($d -match '東西|西東') { return @(90, 270) }
-        return @() # empty = alert all directions
+    # 1. 雙向／全向／多方向組合（含「往南北」「往東西向」「南向北 北向南」「北向南、東向北」等）一律不限制方向角
+    if ($d -match '雙向|全向|各向|四向|兩向|不限|雙方向|往南北|往東西|南北向|東西向|北南向|西東向') {
+        return @()
     }
-    # Diagonal first
-    if ($d -match '西南[向往到至]東北|往東北|東北向$') { return @(45) }
-    if ($d -match '西北[向往到至]東南|往東南|東南向$') { return @(135) }
-    if ($d -match '東北[向往到至]西南|往西南|西南向$') { return @(225) }
-    if ($d -match '東南[向往到至]西北|往西北|西北向$') { return @(315) }
-    # Cardinal (travel direction)
-    if ($d -match '南[向往到至]北|往北|北上|北行|^北向$|^北$') { return @(0) }
-    if ($d -match '西[向往到至]東|往東|東行|^東向$|^東$') { return @(90) }
-    if ($d -match '北[向往到至]南|往南|南下|南行|^南向$|^南$') { return @(180) }
-    if ($d -match '東[向往到至]西|往西|西行|^西向$|^西$') { return @(270) }
+    if ($d -match '[、，,/；;]' -and $d -match '([東南西北][向往到至][東南西北]).*([東南西北][向往到至][東南西北])') {
+        return @()
+    }
+    if (($d -match '南[向往到至]北' -and $d -match '北[向往到至]南') -or ($d -match '東[向往到至]西' -and $d -match '西[向往到至]東')) {
+        return @()
+    }
+    # 2. 對角線方向優先
+    if ($d -match '西南[向往到至]東北|往東北(?=$|[\s(（、，,向行上下車道側]|方向)|東北向$') { return @(45) }
+    if ($d -match '西北[向往到至]東南|往東南(?=$|[\s(（、，,向行上下車道側]|方向)|東南向$') { return @(135) }
+    if ($d -match '東北[向往到至]西南|往西南(?=$|[\s(（、，,向行上下車道側]|方向)|西南向$') { return @(225) }
+    if ($d -match '東南[向往到至]西北|往西北(?=$|[\s(（、，,向行上下車道側]|方向)|西北向$') { return @(315) }
+    # 3. 單一基本方向（嚴格比對結尾或方向詞，防止「往南崁／往北投／往東勢／往西螺」等地名誤判為方位！）
+    if ($d -match '南[向往到至]北|往北(?=$|[\s(（、，,向行上下車道側]|方向)|北上|北行|^北向$|^北$') { return @(0) }
+    if ($d -match '西[向往到至]東|往東(?=$|[\s(（、，,向行上下車道側]|方向)|東行|^東向$|^東$') { return @(90) }
+    if ($d -match '北[向往到至]南|往南(?=$|[\s(（、，,向行上下車道側]|方向)|南下|南行|^南向$|^南$') { return @(180) }
+    if ($d -match '東[向往到至]西|往西(?=$|[\s(（、，,向行上下車道側]|方向)|西行|^西向$|^西$') { return @(270) }
     return @()
 }
 
@@ -149,19 +154,41 @@ function Get-FieldValue($Row, [string[]]$Patterns) {
 }
 
 # ---------- Helper: Classify camera type ----------
-function Resolve-CameraType([string]$DefaultType, [string]$Address, [string]$Kind, [string[]]$Items) {
+function Resolve-CameraType([string]$DefaultType, [string]$Address, [string]$Kind, [string[]]$Items, $SpeedLimit = $null) {
     if ($DefaultType -eq 'mobile_laser') { return 'mobile_laser' }
-    $all = "$Address $Kind $($Items -join ' ')"
+    $itemsStr = ($Items -join ' ')
+    $all = "$Address $Kind $itemsStr"
     if ($all -match '移動式|雷射測速|三腳架|紅斑馬') { return 'mobile_laser' }
     if ($all -match '區間測速|區間平均速率') { return 'section_speed' }
     if ($DefaultType -eq 'section_speed') { return 'section_speed' }
     if ($DefaultType -eq 'parking_tech' -or ($all -match '違規停車|違停' -and $all -notmatch '闖紅燈|測速|超速|行人|標線|轉彎')) {
         return 'parking_tech'
     }
+    # 來自科技執法資料集的點位，除非純粹只有闖紅燈，否則維持 tech_enforcement
+    if ($DefaultType -eq 'tech_enforcement') {
+        if ($itemsStr -match '闖紅燈' -and $itemsStr -notmatch '行人|違停|禁行|輕軌|標線|標誌|轉彎|左轉|右轉|逆向|車道|跨線') {
+            return 'red_light'
+        }
+        return 'tech_enforcement'
+    }
+    # 固定式照相資料集：依實際「取締項目」判斷（避免「型式=測速暨闖紅燈照相執法」把純超速點誤歸類為闖紅燈）
+    if (-not [string]::IsNullOrWhiteSpace($itemsStr)) {
+        if ($itemsStr -match '不停讓行人|未禮讓行人|違規停車|違停|禁行|輕軌|違規轉彎|違規左轉') {
+            return 'tech_enforcement'
+        }
+        if ($itemsStr -match '闖紅燈') {
+            return 'red_light'
+        }
+        if ($itemsStr -match '超速|測速') {
+            return 'speed'
+        }
+    }
     if ($all -match '科技執法|不停讓行人|未禮讓行人|未依標線|跨越雙白線|違規轉彎|違規左轉|禁行|輕軌') {
         return 'tech_enforcement'
     }
-    if ($all -match '闖紅燈' -and $DefaultType -ne 'speed') { return 'red_light' }
+    if ($Address -match '闖紅燈' -or ($Kind -match '闖紅燈' -and $Kind -notmatch '測速暨闖紅燈|闖紅燈及測速|測速及闖紅燈')) {
+        return 'red_light'
+    }
     return $DefaultType
 }
 
@@ -169,12 +196,18 @@ function Resolve-CameraType([string]$DefaultType, [string]$Address, [string]$Kin
 function Resolve-RoadLevel([string]$City, [string]$Address, [string]$Type, $SpeedLimit) {
     $text = "$City $Address"
     if ($text -match '隧道|地下道') { return 'tunnel' }
-    if ($text -match '匝道|連絡道|聯絡道' -or ($City -match '國道' -and $Type -eq 'red_light')) { return 'ramp' }
-    if ($text -match '國道|高架|快速道路|快速公路|台61|台64|台65|台66|台68|台72|台74|台76|台78|台82|台84|台86|台88|臺61|臺64|臺65|臺66|臺68|臺72|臺74|臺76|臺78|臺82|臺84|臺86|臺88|市民大道高架|建國高架|新生高架|環東|堤頂|洲美|水源快|環河快|中彰|東西向|五楊|汐五') {
+    # 明確平面／高架橋下／慢車道／橋頭 → 一律歸類為平面，絕不因地址提到「台66線下方」「基隆高架道下」誤判高架！
+    if ($Address -match '平面|下方|高架下|高架道下|橋下|下橋墩|慢車道|橋頭|高架橋前|下橋處') { return 'surface' }
+    if ($text -match '匝道|連絡道|聯絡道|左轉上國道|右轉上國道|上國道|下國道|入口處|交流道口' -or ($City -match '國道' -and $Type -eq 'red_light')) { return 'ramp' }
+    # 非國道的「闖紅燈照相」或一般平面十字路口（非高架上方主線），不應誤判為高架
+    if ($City -notmatch '國道' -and $Type -eq 'red_light') { return 'surface' }
+    if ($City -notmatch '國道' -and $Address -match '路口|巷口|街口' -and $Address -notmatch '上方|高架道|高架橋上|主線') { return 'surface' }
+    # 排除屬於平面支線的 台74甲（彰化東外環）、台61乙（美港公路）、堤頂大道、地方環東路
+    if ($text -match '國道|高架|快速道路|快速公路|台61(?!乙)|台64|台65|台66|台68|台72|台74(?!甲)|台76|台78|台82|台84|台86|台88|臺61(?!乙)|臺64|臺65|臺66|臺68|臺72|臺74(?!甲)|臺76|臺78|臺82|臺84|臺86|臺88|市民大道高架|市民高架|建國高架|新生高架|環東大道|環東高架|洲美快速|水源快|環河快|中彰快|五楊|汐五') {
         return 'elevated'
     }
     if ($null -ne $SpeedLimit -and [int]$SpeedLimit -ge 80) { return 'elevated' }
-    if ($Address -match '大橋|陸橋|橋上|橋段|高架橋|橋頭' -and $Address -notmatch '橋下') { return 'bridge' }
+    if ($Address -match '大橋|陸橋|橋上|橋段|高架橋' -and $Address -notmatch '橋下|橋頭') { return 'bridge' }
     return 'surface'
 }
 
@@ -349,15 +382,19 @@ foreach ($src in $sources) {
             }
 
             $dirRaw   = Get-FieldValue $row @('^(direct|拍攝方向|測照方向|測照行向|方向|道路方向)$', '方向|行向')
-            $limitRaw = Get-FieldValue $row @('^(limit|速限|speed)$', '速限')
+            $limitRaw = Get-FieldValue $row @('^(limit|速限|限速|speed)$', '速限|限速')
             $kindRaw  = Get-FieldValue $row @('科技執法種類|設備型式|測照型式|型式|種類|project')
-            $itemsRaw = Get-FieldValue $row @('取締項目|違規取締項目|item|ban|說明')
+            $itemsRaw = Get-FieldValue $row @('取締項目|違規取締項目|功能|item|ban|說明')
             $remark   = Get-FieldValue $row @('備註|Remark|設置區域描述')
 
             $items = Parse-Items $itemsRaw
             $speedLimit = Parse-SpeedLimit $limitRaw
-            $type = Resolve-CameraType $src.defaultType $address $kindRaw $items
-            $bearings = Parse-Bearings $dirRaw
+            $type = Resolve-CameraType $src.defaultType $address $kindRaw $items $speedLimit
+            if ($address -match '雙向|全向|往[^、，,（）\(\)]+或[^、，,（）\(\)]+') {
+                $bearings = @()
+            } else {
+                $bearings = Parse-Bearings $dirRaw
+            }
 
             if ($type -eq 'speed' -and $items.Count -eq 0) { $items = @('固定測速') }
             elseif ($type -eq 'mobile_laser' -and $items.Count -eq 0) { $items = @('移動／雷射測速熱點') }

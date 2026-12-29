@@ -16,12 +16,28 @@
     "url": "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/EF974C67-917B-43DA-A49C-F1480EEEDB23/resource/C1EC920B-69C5-4A59-B965-2C15A5708C66/download"
   },
   {
+    "id": "taipei_speed_130111",
+    "datasetId": "130111",
+    "name": "臺北市 - 固定測速暨闖紅燈照相地點表",
+    "city": "臺北市",
+    "defaultType": "speed",
+    "url": "https://data.taipei/api/dataset/745b8808-061f-4f5b-9a62-da1590c049a9/resource/5012e8ba-5ace-4821-8482-ee07c147fd0a/download"
+  },
+  {
     "id": "taipei_tech_135957",
     "datasetId": "135957",
     "name": "臺北市 - 智慧管理科技執法設備",
     "city": "臺北市",
     "defaultType": "tech_enforcement",
     "url": "https://data.taipei/api/dataset/986fa73e-c470-4ebf-9f35-3a1c9d2a8788/resource/4715904f-6ce1-41c2-8a68-3bc5303f3607/download"
+  },
+  {
+    "id": "ntpc_speed_123740",
+    "datasetId": "123740",
+    "name": "新北市 - 固定式測速照相",
+    "city": "新北市",
+    "defaultType": "speed",
+    "url": "https://data.ntpc.gov.tw/api/datasets/99f3ff6e-0352-4399-a726-775ab765a1dc/csv/file"
   },
   {
     "id": "ntpc_section_126156",
@@ -48,6 +64,14 @@
     "url": "https://data.ntpc.gov.tw/api/datasets/bb59a616-3572-4e92-9d09-01bf422057a6/csv/file"
   },
   {
+    "id": "taoyuan_speed_25935",
+    "datasetId": "25935",
+    "name": "桃園市 - 測速暨闖紅燈照相設備地點",
+    "city": "桃園市",
+    "defaultType": "speed",
+    "url": "https://opendata.tycg.gov.tw/api/dataset/ecd45ee5-4489-436b-bd08-7d4e4111c4a4/resource/6aa72aaf-d703-4a9e-acd7-24c17e934dc3/download"
+  },
+  {
     "id": "taoyuan_tech_178168",
     "datasetId": "178168",
     "name": "桃園市 - 科技執法設備地點",
@@ -56,12 +80,28 @@
     "url": "https://opendata.tycg.gov.tw/api/dataset/46bd8de0-cb90-4149-a530-5f5b1751b450/resource/636bb62e-cc5b-4ad4-ac11-5849ad5c432d/download"
   },
   {
+    "id": "hsinchucity_fixed_67491",
+    "datasetId": "67491",
+    "name": "新竹市 - 違規自動照相固定桿設置地點",
+    "city": "新竹市",
+    "defaultType": "speed",
+    "url": "https://odws.hccg.gov.tw/001/Upload/25/opendataback/9059/156/41121ffc-4357-488a-b14e-9e51f0d7aa74.csv"
+  },
+  {
     "id": "hsinchucity_tech_178144",
     "datasetId": "178144",
     "name": "新竹市 - 科技執法點位資訊",
     "city": "新竹市",
     "defaultType": "tech_enforcement",
     "url": "https://odws.hccg.gov.tw/001/Upload/25/opendataback/9059/2006/51a0af55-4a9f-43fb-86cc-5ea09ab58bef.csv"
+  },
+  {
+    "id": "hsinchucounty_fixed_173211",
+    "datasetId": "173211",
+    "name": "新竹縣 - 固定測速設置地點",
+    "city": "新竹縣",
+    "defaultType": "speed",
+    "url": "https://ws.hsinchu.gov.tw/001/Upload/1/opendata/8774/2786/daf2e188-b52f-4c91-87b7-bb13ad7b5bb8.csv"
   },
   {
     "id": "hsinchucounty_tech_109336",
@@ -88,6 +128,22 @@
     "url": "https://ws.hsinchu.gov.tw/001/Upload/1/opendata/8774/2787/831b7670-51c6-4425-9ffc-5fe823fee5e8.csv"
   },
   {
+    "id": "miaoli_redlight_172174",
+    "datasetId": "172174",
+    "name": "苗栗縣 - 固定式闖紅燈及測速照相設備",
+    "city": "苗栗縣",
+    "defaultType": "speed",
+    "url": "https://webws.miaoli.gov.tw/Download.ashx?u=LzAwMS9VcGxvYWQvb3BlbmRhdGEvMTcxNC8yZDhiMzg3Ny1hNjE5LTQwMWYtYjRjYi1lMzExMmQ4ODZmNWYuY3N2&n=6IuX5qCX57ij5Zu65a6a5byP6ZeW57SF54eI44CB5ris6YCf54Wn55u46Kit5YKZ5Y%2bW57eg5Zyw6bueLmNzdg%3d%3d&icon=.csv"
+  },
+  {
+    "id": "miaoli_section_178412",
+    "datasetId": "178412",
+    "name": "苗栗縣 - 區間平均速率執法設備",
+    "city": "苗栗縣",
+    "defaultType": "section_speed",
+    "url": "https://webws.miaoli.gov.tw/Download.ashx?u=LzAwMS9VcGxvYWQvb3BlbmRhdGEvMjE4Ny8yM2M2NjU3MS04OWZjLTRiN2QtOThiNS1lYmU5YTVjMzkwZGIuY3N2&n=6IuX5qCX57ij5Y2A6ZaT5bmz5Z2H6YCf546H5Z%2b35rOV6Kit5YKZ5Y%2bW57eg5Zyw6bueLmNzdg%3d%3d&icon=.csv"
+  },
+  {
     "id": "taichung_tech_170673",
     "datasetId": "170673",
     "name": "臺中市 - 科技執法取締地點",
@@ -112,6 +168,14 @@
     "url": "https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=98a68386-8664-4004-a00b-5318e826646e"
   },
   {
+    "id": "changhua_fixed_27969",
+    "datasetId": "27969",
+    "name": "彰化縣 - 固定式取締違規照相設備",
+    "city": "彰化縣",
+    "defaultType": "speed",
+    "url": "https://www.chpb.gov.tw/opendata/2XvPDK8t9UC1v65F7FQ4Kw/csv"
+  },
+  {
     "id": "changhua_tech_172905",
     "datasetId": "172905",
     "name": "彰化縣 - 固定式科技執法設備",
@@ -126,6 +190,14 @@
     "city": "彰化縣",
     "defaultType": "section_speed",
     "url": "https://www.chpb.gov.tw/opendata/iIqaLCWmEU-cNkBdBB-CAQ/csv"
+  },
+  {
+    "id": "nantou_speed_38357",
+    "datasetId": "38357",
+    "name": "南投縣 - 固定式自動測速暨闖紅燈照相桿",
+    "city": "南投縣",
+    "defaultType": "speed",
+    "url": "https://data.nantou.gov.tw/dataset/c4ce0306-f6e4-4c37-b52e-3ca8ff679d22/resource/5fb393be-b3bf-4290-a036-b3c22ce290aa/download/1150724.csv"
   },
   {
     "id": "nantou_section_171261",
@@ -144,6 +216,14 @@
     "url": "https://data.nantou.gov.tw/dataset/1f5bdf50-d743-4f65-96e0-cd5e8cbd7441/resource/f9cb2592-d3cf-4ce2-b6b2-ea96d155394b/download/1150724.csv"
   },
   {
+    "id": "yunlin_speed_178358",
+    "datasetId": "178358",
+    "name": "雲林縣 - 固定式測速暨闖紅燈照相設備",
+    "city": "雲林縣",
+    "defaultType": "speed",
+    "url": "https://ws.yunlin.gov.tw/001/Upload/539/opendata/0/2492/0f3f7782-6a19-490b-817b-2b075cce6bc7.csv"
+  },
+  {
     "id": "yunlin_tech_178357",
     "datasetId": "178357",
     "name": "雲林縣 - 科技執法設備設置地點",
@@ -158,6 +238,14 @@
     "city": "嘉義市",
     "defaultType": "red_light",
     "url": "https://data.chiayi.gov.tw/opendata/api/getResource?oid=26242d8c-9340-4553-a67f-5084a37552d4&rid=4adcea0f-ee46-4a9f-bb6e-8f4f3a1817bb"
+  },
+  {
+    "id": "chiayicounty_speed_178143",
+    "datasetId": "178143",
+    "name": "嘉義縣 - 固定式測速暨闖紅燈照相設置地點",
+    "city": "嘉義縣",
+    "defaultType": "speed",
+    "url": "https://ws-tm.cyhg.gov.tw/001/Upload/1330/relfile/13620/248277/fbeb26a9-8a31-4162-96f5-22ab1b99c32a.csv"
   },
   {
     "id": "chiayicounty_tech_178140",
@@ -240,12 +328,28 @@
     "url": "https://data.kcg.gov.tw/File/DirectDownload/c2e51e35-9b1d-4391-bbe8-1a32b4cd88d8"
   },
   {
+    "id": "pingtung_speed_146681",
+    "datasetId": "146681",
+    "name": "屏東縣 - 固定測速照相系統設置地點",
+    "city": "屏東縣",
+    "defaultType": "speed",
+    "url": "https://www-ws.pthg.gov.tw/Upload/2015pthg/0/relfile/0/0/2ad10795-015f-4e80-a694-143c26163af5.csv"
+  },
+  {
     "id": "pingtung_tech_159972",
     "datasetId": "159972",
     "name": "屏東縣 - 科技執法路段及項目",
     "city": "屏東縣",
     "defaultType": "tech_enforcement",
     "url": "https://www-ws.pthg.gov.tw/Upload/2015pthg/0/relfile/0/0/6a3e921a-ff5f-4de3-90ab-1d2094ad1170.csv"
+  },
+  {
+    "id": "taitung_speed_179389",
+    "datasetId": "179389",
+    "name": "臺東縣 - 固定式取締違規照相桿設置地點",
+    "city": "臺東縣",
+    "defaultType": "speed",
+    "url": "https://ttone.taitung.gov.tw/download?id=xXVQdqwyIeTjFqWXJsKXBQ%3D%3D"
   },
   {
     "id": "taitung_tech_179007",
@@ -262,6 +366,14 @@
     "city": "澎湖縣",
     "defaultType": "tech_enforcement",
     "url": "https://opendata.penghu.gov.tw/dataset/bbb46c6f-dd1a-4ca4-b4e4-ef25dab065fc/resource/4666f04f-88ef-4ca9-8cad-d4ee82c76d7e/download/pb140300-2025-02-21-1740105639.csv"
+  },
+  {
+    "id": "kinmen_speed_178119",
+    "datasetId": "178119",
+    "name": "金門縣 - 固定式科學儀器執法設備",
+    "city": "金門縣",
+    "defaultType": "speed",
+    "url": "https://ws.kinmen.gov.tw/001/Upload/0/relfile/0/0/22376e1d-db64-4ab6-a319-3a3174374f0a.csv"
   },
   {
     "id": "kinmen_section_178120",

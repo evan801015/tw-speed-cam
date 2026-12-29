@@ -58,6 +58,12 @@ final class RadarEngine: NSObject, ObservableObject {
     private var latestPos: TelemetrySnapshot? = nil
     private var prevPos: TelemetrySnapshot? = nil
     private var spokenStage: [String: Int] = [:] // 0=none, 1=approaching, 2=urgent overspeed
+    private var lastUrgentOverspeedAt: [String: Date] = [:]         // 220m 內持續超速重複警告冷卻
+    private var closeIntersectionChimedIds: Set<String> = []        // 闖紅燈／科技執法 150m 近距二次叮提醒
+    private var lastSectionOverWarnAt: Date? = nil                  // 區間測速均速超速語音冷卻
+    private var trackedApproachCameras: [String: CameraPoint] = [:] // 已接近中的執法點（供判定通過播報）
+    private var trackedApproachMinDist: [String: Double] = [:]      // 該執法點曾達到的最近距離
+    private var passedAnnouncedIds: Set<String> = []                // 已播報過「通過」的執法點
     private var highSpeedStreak: Int = 0
     private var elevatedClearStreak: Int = 0
     private var manualModeSetAt: Date? = nil
@@ -148,6 +154,9 @@ final class RadarEngine: NSObject, ObservableObject {
 
                 switch event {
                 case .climbedToElevated(let delta):
+                    // 僅在 350m 內確實有高架走廊且時速 >= 35 時才認定上高架（避免爬山坡或省道上坡誤切高架導致漏報平面測速！）
+                    let nearElev = self.latestPos.map { self.hasNearbyElevatedCorridor(lat: $0.lat, lng: $0.lng, radiusM: 350) } ?? false
+                    guard nearElev && self.currentSpeedKmh >= 35 else { break }
                     if self.roadMode == .auto {
                         self.autoInferredLevel = .elevated
                         self.showToast(String(format: "氣壓偵測爬升 +%.1fm → 自動切至高架", delta))
@@ -181,29 +190,48 @@ final class RadarEngine: NSObject, ObservableObject {
     }
 
     func loadCameraDatabase() {
-        // 優先讀取 OTA 更新過的本地檔，其次讀取內建 Bundle 資源（同時相容根目錄與 Resources 子目錄）
+        // 同時讀取 OTA 快取與內建 Bundle，永遠採用較新版本（防止裝新 .ipa 時被舊版 OTA 檔蓋回舊資料！）
+        var otaPayload: CameraDatabasePayload? = nil
         if FileManager.default.fileExists(atPath: cachedDbFileURL.path),
-           let data = try? Data(contentsOf: cachedDbFileURL),
-           let payload = try? JSONDecoder().decode(CameraDatabasePayload.self, from: data) {
-            applyDatabasePayload(payload, suffix: "OTA")
-            return
+           let data = try? Data(contentsOf: cachedDbFileURL) {
+            otaPayload = try? JSONDecoder().decode(CameraDatabasePayload.self, from: data)
         }
 
         let bundleUrl =
             Bundle.main.url(forResource: "cameras", withExtension: "json") ??
             Bundle.main.url(forResource: "cameras", withExtension: "json", subdirectory: "Resources")
 
+        var bundlePayload: CameraDatabasePayload? = nil
+        var bundleError: Error? = nil
         if let url = bundleUrl {
             do {
                 let data = try Data(contentsOf: url)
-                let payload = try JSONDecoder().decode(CameraDatabasePayload.self, from: data)
-                applyDatabasePayload(payload, suffix: "內建")
-                return
+                bundlePayload = try JSONDecoder().decode(CameraDatabasePayload.self, from: data)
             } catch {
-                dbVersionText = "解碼失敗"
-                standbyPreviewText = "資料庫解析錯誤：\(error.localizedDescription)"
-                return
+                bundleError = error
             }
+        }
+
+        if let ota = otaPayload, let bdl = bundlePayload {
+            if ota.generatedAt > bdl.generatedAt {
+                applyDatabasePayload(ota, suffix: "OTA")
+            } else {
+                applyDatabasePayload(bdl, suffix: "內建")
+            }
+            return
+        }
+        if let bdl = bundlePayload {
+            applyDatabasePayload(bdl, suffix: "內建")
+            return
+        }
+        if let ota = otaPayload {
+            applyDatabasePayload(ota, suffix: "OTA")
+            return
+        }
+        if let err = bundleError {
+            dbVersionText = "解碼失敗"
+            standbyPreviewText = "資料庫解析錯誤：\(err.localizedDescription)"
+            return
         }
 
         dbVersionText = "無資料庫"
@@ -394,6 +422,12 @@ final class RadarEngine: NSObject, ObservableObject {
         currentSpeedKmh = 0
         activeAlert = nil
         sectionTrack = nil
+        lastUrgentOverspeedAt.removeAll()
+        closeIntersectionChimedIds.removeAll()
+        lastSectionOverWarnAt = nil
+        trackedApproachCameras.removeAll()
+        trackedApproachMinDist.removeAll()
+        passedAnnouncedIds.removeAll()
         standbyPreviewText = "已停止監控，共 \(totalCameraCount) 筆離線點位就緒"
         pushPiPUpdate()
     }
@@ -569,6 +603,19 @@ final class RadarEngine: NSObject, ObservableObject {
         if eff == .elevated {
             if camLvl == .elevated || camLvl == .tunnel { return true }
             if let limit = cam.speedLimit, limit >= 70, cam.type != .redLight { return true }
+            // 安全防漏規則：在「自動」模式中，唯有確認高速巡航 (>= 85 km/h) 或 GPS 實測高度明確高於平面點 >= 14m 才過濾平面點，
+            // 防止爬坡／快車誤判高架而靜音掉正前方的平面測速與闖紅燈！
+            if roadMode == .auto {
+                let confirmedAbove: Bool = {
+                    guard let gpsAlt = pos.altitude,
+                          let vAcc = pos.verticalAccuracy, vAcc > 0, vAcc <= 15,
+                          let camAlt = cam.altitude else { return false }
+                    return (gpsAlt - camAlt) >= 14
+                }()
+                if pos.speedKmh < 85 && !confirmedAbove {
+                    return true
+                }
+            }
             return false
         } else {
             if roadMode == .surface && camLvl == .elevated { return false }
@@ -594,6 +641,7 @@ final class RadarEngine: NSObject, ObservableObject {
         let candidates = queryNearbyCameras(lat: pos.lat, lng: pos.lng)
         var bestCam: CameraPoint?
         var bestDist = Double.infinity
+        var bestScore = Double.infinity
         var nearestCam: CameraPoint?
         var nearestDist = Double.infinity
 
@@ -605,17 +653,31 @@ final class RadarEngine: NSObject, ObservableObject {
 
             if dist > radius + 350 {
                 spokenStage.removeValue(forKey: cam.id)
+                lastUrgentOverspeedAt.removeValue(forKey: cam.id)
+                closeIntersectionChimedIds.remove(cam.id)
+                passedAnnouncedIds.remove(cam.id)
+                trackedApproachCameras.removeValue(forKey: cam.id)
+                trackedApproachMinDist.removeValue(forKey: cam.id)
             }
             if dist > radius + 150 { continue }
             if !shouldIncludeCamera(cam, pos: pos) { continue }
 
-            // 方向判斷（移動 >= 10 km/h 且有有效航向角）
+            // 方向判斷 ＋ 橫向偏移過濾（避免平行支線 300m 外的點位搶走主線警報）
+            var lateralM: Double = 0
             if pos.speedKmh >= 10, let heading = pos.heading, heading >= 0 {
                 let toCam = Self.bearingDeg(lat1: pos.lat, lng1: pos.lng, lat2: cam.lat, lng2: cam.lng)
-                if dist > 45 && Self.angleDiff(heading, toCam) > 58 { continue }
+                let relAngle = Self.angleDiff(heading, toCam)
+                if dist > 45 && relAngle > 68 { continue }
+                lateralM = dist * sin(relAngle * .pi / 180.0)
+                // 距離 > 130m 且橫向偏離主線 > 115m → 屬於平行別條路，先略過避免干擾主線點位
+                if dist > 130 && lateralM > 115 { continue }
 
-                if !cam.bearings.isEmpty {
-                    let matchDir = cam.bearings.contains { Self.angleDiff(heading, $0) <= 52 }
+                // 雙向／全向點位（含地址註記「（雙向）」或「往A或B」）一律不做方向過濾；單向點位採 72° 容差
+                let isBidirectional =
+                    cam.direction.contains("雙向") || cam.direction.contains("全向") || cam.direction.contains("各向") || cam.direction.contains("不限") ||
+                    cam.address.contains("雙向") || cam.address.contains("全向") || (cam.address.contains("往") && cam.address.contains("或"))
+                if !isBidirectional && !cam.bearings.isEmpty {
+                    let matchDir = cam.bearings.contains { Self.angleDiff(heading, $0) <= 72 }
                     if !matchDir { continue }
                 }
             }
@@ -625,7 +687,10 @@ final class RadarEngine: NSObject, ObservableObject {
                 nearestCam = cam
             }
 
-            if dist <= radius && dist < bestDist {
+            // 主線正前方點位優先權高於斜側面支線點位（lateralM 加權）
+            let score = dist + lateralM * 1.5
+            if dist <= radius && score < bestScore {
+                bestScore = score
                 bestDist = dist
                 bestCam = cam
             }
@@ -647,6 +712,8 @@ final class RadarEngine: NSObject, ObservableObject {
                 maxRadiusMeters: radius,
                 isOverspeed: over
             )
+            trackedApproachCameras[cam.id] = cam
+            trackedApproachMinDist[cam.id] = min(trackedApproachMinDist[cam.id] ?? bestDist, bestDist)
             triggerAudio(for: cam, distM: bestDist, speedKmh: pos.speedKmh, over: over)
         } else {
             activeAlert = nil
@@ -657,7 +724,49 @@ final class RadarEngine: NSObject, ObservableObject {
             }
         }
 
+        checkPassedEnforcementPoints(pos: pos, radius: radius)
         pushPiPUpdate()
+    }
+
+    /// 偵測是否剛通過先前警報中的執法點，通過瞬間播放提示音與語音「通過」
+    private func checkPassedEnforcementPoints(pos: TelemetrySnapshot, radius: Double) {
+        guard !trackedApproachCameras.isEmpty else { return }
+        let ids = Array(trackedApproachCameras.keys)
+        for id in ids {
+            guard let cam = trackedApproachCameras[id] else { continue }
+            let dist = Self.haversineMeters(lat1: pos.lat, lng1: pos.lng, lat2: cam.lat, lng2: cam.lng)
+            let prevMin = trackedApproachMinDist[id] ?? dist
+            let newMin = min(prevMin, dist)
+            trackedApproachMinDist[id] = newMin
+
+            if dist > radius + 350 {
+                trackedApproachCameras.removeValue(forKey: id)
+                trackedApproachMinDist.removeValue(forKey: id)
+                passedAnnouncedIds.remove(id)
+                continue
+            }
+
+            guard !passedAnnouncedIds.contains(id) else { continue }
+            // 需曾接近至 95 公尺內，避免提早轉彎未經過卻誤報「通過」
+            guard newMin <= 95 else { continue }
+
+            var isBehind = false
+            if pos.speedKmh >= 8, let heading = pos.heading, heading >= 0, dist >= 12 {
+                let toCam = Self.bearingDeg(lat1: pos.lat, lng1: pos.lng, lat2: cam.lat, lng2: cam.lng)
+                if Self.angleDiff(heading, toCam) >= 95 {
+                    isBehind = true
+                }
+            }
+            let movedAway = dist >= newMin + 22
+
+            if isBehind || movedAway {
+                passedAnnouncedIds.insert(id)
+                trackedApproachCameras.removeValue(forKey: id)
+                trackedApproachMinDist.removeValue(forKey: id)
+                audioAlerter.playTone(.pass, enabled: settings.chimeEnabled)
+                audioAlerter.speak("通過", urgent: false, enabled: settings.voiceEnabled)
+            }
+        }
     }
 
     private func isOverspeed(cam: CameraPoint, speedKmh: Double) -> Bool {
@@ -667,9 +776,12 @@ final class RadarEngine: NSObject, ObservableObject {
 
     private func triggerAudio(for cam: CameraPoint, distM: Double, speedKmh: Double, over: Bool) {
         let prev = spokenStage[cam.id] ?? 0
+        let now = Date()
+
         if prev == 0 {
             spokenStage[cam.id] = over ? 2 : 1
             if over {
+                lastUrgentOverspeedAt[cam.id] = now
                 audioAlerter.playTone(.danger, enabled: settings.chimeEnabled)
                 audioAlerter.speak(buildAnnouncement(cam: cam, distM: distM, over: true), urgent: true, enabled: settings.voiceEnabled)
             } else {
@@ -678,34 +790,64 @@ final class RadarEngine: NSObject, ObservableObject {
                     audioAlerter.speak(buildAnnouncement(cam: cam, distM: distM, over: false), urgent: false, enabled: settings.voiceEnabled)
                 }
             }
-        } else if prev == 1 && over && distM <= 300 {
-            spokenStage[cam.id] = 2
-            audioAlerter.playTone(.danger, enabled: settings.chimeEnabled)
-            let limitText = cam.speedLimit.map { "限速 \($0)，" } ?? ""
-            audioAlerter.speak("注意超速，\(limitText)請減速", urgent: true, enabled: settings.voiceEnabled)
+            return
+        }
+
+        // 二次緊告（神盾級防超速機制）：由未超速變超速，或在 220m 內持續超速 → 每 4.5 秒強制急促告警直到降速！
+        if over && distM <= 300 {
+            let lastWarn = lastUrgentOverspeedAt[cam.id] ?? .distantPast
+            if prev == 1 {
+                spokenStage[cam.id] = 2
+                lastUrgentOverspeedAt[cam.id] = now
+                audioAlerter.playTone(.danger, enabled: settings.chimeEnabled)
+                let limitText = cam.speedLimit.map { "限速 \($0)，" } ?? ""
+                audioAlerter.speak("超速，\(limitText)請減速", urgent: true, enabled: settings.voiceEnabled)
+            } else if distM <= 220 && now.timeIntervalSince(lastWarn) >= 4.5 {
+                lastUrgentOverspeedAt[cam.id] = now
+                audioAlerter.playTone(.danger, enabled: settings.chimeEnabled)
+                audioAlerter.speak("請減速", urgent: true, enabled: settings.voiceEnabled)
+            }
+            return
+        }
+
+        // 闖紅燈／科技執法近距（150m 內）進路口前再補一聲輕提醒叮音，避免忘記路口有科技執法
+        if !over && distM <= 150 && (cam.type == .redLight || cam.type == .techEnforcement) && !closeIntersectionChimedIds.contains(cam.id) {
+            closeIntersectionChimedIds.insert(cam.id)
+            audioAlerter.playTone(.soft, enabled: settings.chimeEnabled)
         }
     }
 
     private func buildAnnouncement(cam: CameraPoint, distM: Double, over: Bool) -> String {
         let roundedDist = max(50, Int((distM / 50.0).rounded()) * 50)
         var msg: String
-        if cam.type == .mobileLaser {
-            if cam.resolvedRoadLevel == .elevated {
-                msg = "前方 \(roundedDist) 公尺，常有移動式雷射測速，請注意避車彎與天橋"
-            } else {
-                msg = "前方 \(roundedDist) 公尺，常有移動式測速照相，請注意路邊三腳架"
+        switch cam.type {
+        case .mobileLaser:
+            msg = "前方 \(roundedDist) 公尺，常有移動測速"
+        case .speed:
+            msg = "前方 \(roundedDist) 公尺，測速"
+        case .redLight:
+            msg = "前方 \(roundedDist) 公尺，闖紅燈照相"
+        case .sectionSpeed:
+            msg = "前方 \(roundedDist) 公尺，區間測速"
+        case .techEnforcement:
+            msg = "前方 \(roundedDist) 公尺，科技執法"
+            if let firstItem = cam.items.first {
+                let shortItem = firstItem
+                    .replacingOccurrences(of: "未依標誌標線號誌行駛", with: "未依標線")
+                    .replacingOccurrences(of: "未依標誌標線號誌", with: "未依標線")
+                    .replacingOccurrences(of: "不停讓行人", with: "禮讓行人")
+                if !shortItem.isEmpty && shortItem.count <= 8 {
+                    msg += "，\(shortItem)"
+                }
             }
-        } else {
-            msg = "前方 \(roundedDist) 公尺，\(cam.type.displayName)"
-            if cam.type == .techEnforcement && !cam.items.isEmpty {
-                msg += "，注意\(cam.items.prefix(2).joined(separator: "、"))"
-            }
+        case .parkingTech:
+            msg = "前方 \(roundedDist) 公尺，違停科技執法"
         }
         if let limit = cam.speedLimit {
             msg += "，限速 \(limit)"
         }
         if over {
-            msg += "，目前超速請減速"
+            msg += "，請減速"
         }
         return msg
     }
@@ -756,9 +898,21 @@ final class RadarEngine: NSObject, ObservableObject {
         st.remainingMeters = Self.haversineMeters(lat1: pos.lat, lng1: pos.lng, lat2: endLat, lng2: endLng)
         sectionTrack = st
 
+        // 區間測速均速超速語音提醒（每 20 秒提醒一次，手機放防水袋也能聽到）
+        if let limit = st.camera.speedLimit, st.traveledMeters >= 150, st.averageSpeedKmh > limit {
+            let now = Date()
+            if lastSectionOverWarnAt == nil || now.timeIntervalSince(lastSectionOverWarnAt!) >= 20 {
+                lastSectionOverWarnAt = now
+                audioAlerter.playTone(.danger, enabled: settings.chimeEnabled)
+                audioAlerter.speak("區間均速 \(st.averageSpeedKmh)，請減速", urgent: true, enabled: settings.voiceEnabled)
+            }
+        }
+
         if st.remainingMeters <= 60 {
-            audioAlerter.speak("已通過區間測速終點", urgent: false, enabled: settings.voiceEnabled)
+            audioAlerter.playTone(.pass, enabled: settings.chimeEnabled)
+            audioAlerter.speak("通過區間測速", urgent: false, enabled: settings.voiceEnabled)
             sectionTrack = nil
+            lastSectionOverWarnAt = nil
         }
     }
 
@@ -850,6 +1004,12 @@ final class RadarEngine: NSObject, ObservableObject {
         }
 
         spokenStage.removeAll()
+        lastUrgentOverspeedAt.removeAll()
+        closeIntersectionChimedIds.removeAll()
+        lastSectionOverWarnAt = nil
+        trackedApproachCameras.removeAll()
+        trackedApproachMinDist.removeAll()
+        passedAnnouncedIds.removeAll()
         isSimulating = true
         simRouteTitle = route.title
         simWaypoints = route.waypoints
@@ -881,6 +1041,12 @@ final class RadarEngine: NSObject, ObservableObject {
         currentSpeedKmh = 0
         activeAlert = nil
         sectionTrack = nil
+        lastUrgentOverspeedAt.removeAll()
+        closeIntersectionChimedIds.removeAll()
+        lastSectionOverWarnAt = nil
+        trackedApproachCameras.removeAll()
+        trackedApproachMinDist.removeAll()
+        passedAnnouncedIds.removeAll()
         standbyPreviewText = "已停止模擬"
         pushPiPUpdate()
     }
@@ -1070,7 +1236,8 @@ extension RadarEngine: CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let loc = locations.last, loc.horizontalAccuracy >= 0, loc.horizontalAccuracy <= 80 else { return }
+        // 放寬至 <= 150m，避免雨天放防水袋或高架橋下訊號短暫飄移時中斷偵測
+        guard let loc = locations.last, loc.horizontalAccuracy >= 0, loc.horizontalAccuracy <= 150 else { return }
         Task { @MainActor in
             guard self.isMonitoring else { return }
             var speedKmh = loc.speed >= 0 ? loc.speed * 3.6 : 0
