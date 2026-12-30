@@ -69,6 +69,8 @@ final class RadarEngine: NSObject, ObservableObject {
     private var manualModeSetAt: Date? = nil
     private var manualModeTravelM: Double = 0
     private var stationarySince: Date? = nil
+    private var lastGpsFixAt: Date? = nil
+    private var gpsFreshnessTimer: Timer?
     private var toastTimer: Timer?
 
     // Simulator state
@@ -392,6 +394,9 @@ final class RadarEngine: NSObject, ObservableObject {
         barometer.start()
 
         isMonitoring = true
+        lastGpsFixAt = nil
+        currentHorizontalAccuracy = nil
+        startGpsFreshnessWatchdog()
         UIApplication.shared.isIdleTimerDisabled = true
         gpsStatusText = "GPS 定位中..."
         if !silent {
@@ -416,6 +421,10 @@ final class RadarEngine: NSObject, ObservableObject {
     func stopMonitoring() {
         locationManager.stopUpdatingLocation()
         barometer.stop()
+        gpsFreshnessTimer?.invalidate()
+        gpsFreshnessTimer = nil
+        lastGpsFixAt = nil
+        currentHorizontalAccuracy = nil
         isMonitoring = false
         UIApplication.shared.isIdleTimerDisabled = false
         gpsStatusText = "待機中"
@@ -667,7 +676,10 @@ final class RadarEngine: NSObject, ObservableObject {
             if pos.speedKmh >= 10, let heading = pos.heading, heading >= 0 {
                 let toCam = Self.bearingDeg(lat1: pos.lat, lng1: pos.lng, lat2: cam.lat, lng2: cam.lng)
                 let relAngle = Self.angleDiff(heading, toCam)
-                if dist > 45 && relAngle > 68 { continue }
+                // 一旦執法點落到車身後方（夾角 > 92° 且距離 >= 8m），或已確定通過，立刻跳過並關閉警示卡（不再殘留顯示正數遞增距離！）
+                if passedAnnouncedIds.contains(cam.id) { continue }
+                if dist >= 8 && relAngle > 92 { continue }
+                if dist > 35 && relAngle > 68 { continue }
                 lateralM = dist * sin(relAngle * .pi / 180.0)
                 // 距離 > 130m 且橫向偏離主線 > 115m → 屬於平行別條路，先略過避免干擾主線點位
                 if dist > 130 && lateralM > 115 { continue }
@@ -751,20 +763,24 @@ final class RadarEngine: NSObject, ObservableObject {
             guard newMin <= 95 else { continue }
 
             var isBehind = false
-            if pos.speedKmh >= 8, let heading = pos.heading, heading >= 0, dist >= 12 {
+            if pos.speedKmh >= 8, let heading = pos.heading, heading >= 0, dist >= 8 {
                 let toCam = Self.bearingDeg(lat1: pos.lat, lng1: pos.lng, lat2: cam.lat, lng2: cam.lng)
-                if Self.angleDiff(heading, toCam) >= 95 {
+                if Self.angleDiff(heading, toCam) >= 88 {
                     isBehind = true
                 }
             }
-            let movedAway = dist >= newMin + 22
+            let movedAway = dist >= newMin + 12
 
             if isBehind || movedAway {
                 passedAnnouncedIds.insert(id)
                 trackedApproachCameras.removeValue(forKey: id)
                 trackedApproachMinDist.removeValue(forKey: id)
+                if activeAlert?.camera.id == id {
+                    activeAlert = nil
+                }
                 audioAlerter.playTone(.pass, enabled: settings.chimeEnabled)
-                audioAlerter.speak("通過", urgent: false, enabled: settings.voiceEnabled)
+                // 使用 urgent: true，確保即使剛講完「請減速」也能立刻打斷並清脆播報「通過」
+                audioAlerter.speak("通過", urgent: true, enabled: settings.voiceEnabled)
             }
         }
     }
@@ -1155,6 +1171,24 @@ final class RadarEngine: NSObject, ObservableObject {
         refreshRoadSpeedLimit(for: snap, force: false)
     }
 
+    private func startGpsFreshnessWatchdog() {
+        gpsFreshnessTimer?.invalidate()
+        gpsFreshnessTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self = self, self.isMonitoring, !self.isSimulating else { return }
+                let stale = self.lastGpsFixAt.map { Date().timeIntervalSince($0) >= 6.0 } ?? true
+                if stale {
+                    if self.currentHorizontalAccuracy != nil {
+                        self.currentHorizontalAccuracy = nil
+                    }
+                    self.currentSpeedKmh = 0
+                    self.gpsStatusText = "GPS 無訊號"
+                    self.pushPiPUpdate()
+                }
+            }
+        }
+    }
+
     // MARK: - Helpers & Persistence
 
     func showToast(_ message: String) {
@@ -1236,10 +1270,25 @@ extension RadarEngine: CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        // 放寬至 <= 150m，避免雨天放防水袋或高架橋下訊號短暫飄移時中斷偵測
-        guard let loc = locations.last, loc.horizontalAccuracy >= 0, loc.horizontalAccuracy <= 150 else { return }
+        guard let loc = locations.last else { return }
+        // 忽略超過 8 秒的系統舊快取點（進入地下室時 iOS 常重送舊座標）
+        if abs(loc.timestamp.timeIntervalSinceNow) > 8.0 { return }
+
         Task { @MainActor in
             guard self.isMonitoring else { return }
+
+            // 若精度無效或太差（如 B2 地下停車場 Wi-Fi／基地台定位 > 150m），立刻反映在 GPS 強度條並歸零車速，不卡住舊滿格
+            if loc.horizontalAccuracy < 0 || loc.horizontalAccuracy > 150 {
+                self.currentHorizontalAccuracy = loc.horizontalAccuracy >= 0 ? loc.horizontalAccuracy : nil
+                self.currentSpeedKmh = 0
+                self.gpsStatusText = loc.horizontalAccuracy >= 0
+                    ? "GPS 訊號弱 ±\(Int(loc.horizontalAccuracy.rounded()))m"
+                    : "GPS 無訊號"
+                self.pushPiPUpdate()
+                return
+            }
+
+            self.lastGpsFixAt = Date()
             var speedKmh = loc.speed >= 0 ? loc.speed * 3.6 : 0
             var heading: Double? = loc.course >= 0 ? loc.course : nil
 
@@ -1272,7 +1321,9 @@ extension RadarEngine: CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
-            self.gpsStatusText = "定位訊號弱，重試中..."
+            self.currentHorizontalAccuracy = nil
+            self.currentSpeedKmh = 0
+            self.gpsStatusText = "GPS 無訊號"
         }
     }
 }

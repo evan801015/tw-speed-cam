@@ -2,8 +2,8 @@ import AVFoundation
 import Foundation
 
 /// 管理系統級音訊壓低 (Audio Ducking)、合成提示音與中文 TTS 語音播報。
-/// 播報前啟用 `.duckOthers` 平滑壓低 Spotify / Apple Music / YouTube 音量，
-/// 播報最後一字結束「0 秒」立刻解除壓低並自動重試通知背景音樂恢復 100% 音量。
+/// 嚴格使用 `mode: .default` ＋ `[.mixWithOthers, .duckOthers]`，確保只平滑壓低 Apple Music / Spotify 音量，
+/// 絕不觸發中斷事件把背景音樂暫停或停掉；語音播完 0 秒立刻反啟用 session 讓音樂自然回升 100%。
 final class AudioAlerter: NSObject, AVSpeechSynthesizerDelegate {
     enum ToneKind {
         case click
@@ -17,6 +17,7 @@ final class AudioAlerter: NSObject, AVSpeechSynthesizerDelegate {
     private var restoreWorkItem: DispatchWorkItem?
     private var failsafeWorkItem: DispatchWorkItem?
     private var pendingUtterances: Int = 0
+    private var isDuckingActive: Bool = false
     private var cachedWav: [ToneKind: Data] = [:]
 
     /// 由外部回報目前畫中畫 (PiP) 是否開啟；若 PiP 開啟中，播報完畢只解除 ducking 而保留 session 存活
@@ -33,15 +34,14 @@ final class AudioAlerter: NSObject, AVSpeechSynthesizerDelegate {
 
     /// 供 PiP 啟動時保持可混音的音訊工作階段（不會壓低或中斷背景音樂）
     func configureForPassivePiP() {
+        isDuckingActive = false
         let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(
-                .playback,
-                mode: .default,
-                options: [.mixWithOthers, .allowBluetoothA2DP]
-            )
-            try session.setActive(true)
-        } catch {}
+        try? session.setCategory(
+            .playback,
+            mode: .default,
+            options: [.mixWithOthers, .allowBluetoothA2DP]
+        )
+        try? session.setActive(true)
     }
 
     func playTone(_ kind: ToneKind, enabled: Bool = true) {
@@ -113,14 +113,18 @@ final class AudioAlerter: NSObject, AVSpeechSynthesizerDelegate {
 
     private func activateDuckingSession() {
         restoreWorkItem?.cancel()
+        if isDuckingActive { return } // 已在壓低狀態中，避免連續播音重複切換 category 造成 Apple Music 暫停
         let session = AVAudioSession.sharedInstance()
         do {
+            // 關鍵：使用 mode: .default 且明確同時加上 .mixWithOthers 與 .duckOthers！
+            // 絕不使用 .voicePrompt（會對 Apple Music 發送中斷暫停訊號）
             try session.setCategory(
                 .playback,
-                mode: .voicePrompt,
-                options: [.duckOthers, .allowBluetoothA2DP]
+                mode: .default,
+                options: [.mixWithOthers, .duckOthers, .allowBluetoothA2DP]
             )
             try session.setActive(true)
+            isDuckingActive = true
         } catch {}
     }
 
@@ -140,28 +144,32 @@ final class AudioAlerter: NSObject, AVSpeechSynthesizerDelegate {
         tonePlayer = nil
 
         let session = AVAudioSession.sharedInstance()
-        // 第一步：立刻將 category 從 .duckOthers 改回純 .mixWithOthers，第一時間移除壓低旗標
-        try? session.setCategory(
-            .playback,
-            mode: .default,
-            options: [.mixWithOthers, .allowBluetoothA2DP]
-        )
 
         if isPiPActiveProvider() {
-            // PiP 運行中：維持 session 存活但已解除 duckOthers，背景音樂立刻回升 100%
+            // PiP 運行中：維持 session 存活但切回純 .mixWithOthers 解除壓低
+            isDuckingActive = false
+            try? session.setCategory(
+                .playback,
+                mode: .default,
+                options: [.mixWithOthers, .allowBluetoothA2DP]
+            )
             try? session.setActive(true)
             return
         }
 
-        // 第二步：通知 Apple Music / Spotify 立刻恢復原音量；若硬體緩衝剛釋放中報忙線，0.12s 後重試最多 3 次
+        // 一般背景／前景：不中途亂切 category/mode（避免觸發系統音訊重組暫停 Apple Music），
+        // 直接反啟用 session 並通知系統平滑回升原音量；若硬體緩衝剛釋放報忙線，0.12s 後重試最多 3 次
         do {
             try session.setActive(false, options: .notifyOthersOnDeactivation)
+            isDuckingActive = false
         } catch {
             if retryCount < 3 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
                     guard let self = self, self.pendingUtterances == 0 else { return }
                     self.restoreBackgroundAudio(retryCount: retryCount + 1)
                 }
+            } else {
+                isDuckingActive = false
             }
         }
     }

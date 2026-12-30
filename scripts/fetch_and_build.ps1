@@ -583,13 +583,26 @@ if (Test-Path $overridesPath) {
     }
     if ($ov.cameraPatches) {
         $patchMap = @{}
-        foreach ($p in $ov.cameraPatches.PSObject.Properties) { $patchMap[$p.Name] = $p.Value }
+        $addrPatches = @()
+        foreach ($p in $ov.cameraPatches.PSObject.Properties) {
+            if ($p.Name -like '_*') { continue }
+            $patchMap[$p.Name] = $p.Value
+            if ($p.Value.addressContains) { $addrPatches += $p.Value }
+        }
         foreach ($c in $finalCameras) {
+            $patch = $null
             if ($patchMap.ContainsKey($c.id)) {
                 $patch = $patchMap[$c.id]
+            } else {
+                foreach ($ap in $addrPatches) {
+                    if ($c.address -like "*$($ap.addressContains)*") { $patch = $ap; break }
+                }
+            }
+            if ($null -ne $patch) {
                 if ($null -ne $patch.roadLevel)  { $c.roadLevel  = $patch.roadLevel }
                 if ($null -ne $patch.altitude)   { $c.altitude   = [double]$patch.altitude }
                 if ($null -ne $patch.speedLimit) { $c.speedLimit = [int]$patch.speedLimit }
+                if ($null -ne $patch.direction)  { $c.direction  = [string]$patch.direction }
                 if ($null -ne $patch.bearings)   { $c.bearings   = @($patch.bearings) }
             }
         }

@@ -3,6 +3,16 @@
   "note": "個人自訂點位、路層／高度實測校正與誤報忽略清單，每次更新官方資料時不會覆蓋本檔案",
   "ignoredIds": [],
   "cameraPatches": {
+    "tw_00151": {
+      "addressContains": "八德路二段579號前",
+      "direction": "往湖口(西南向)",
+      "bearings": [240]
+    },
+    "tw_01618": {
+      "addressContains": "中山南路台1線50.5k處",
+      "direction": "往湖口(西南向)",
+      "bearings": [227]
+    },
     "_example_id_do_not_match": {
       "roadLevel": "elevated",
       "altitude": 24.5,
@@ -22,8 +32,8 @@
       "lng": 121.122593,
       "groundElevation": 146.0,
       "altitude": 146.0,
-      "direction": "雙向",
-      "bearings": [],
+      "direction": "往湖口(西南向)",
+      "bearings": [227],
       "speedLimit": 60,
       "items": ["固定測速"]
     },

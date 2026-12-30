@@ -17,13 +17,23 @@ struct EvaCruiseBackdropView: View {
     private let evaOrange = Color(red: 0.99, green: 0.56, blue: 0.18) // 肩甲警示橘點綴
 
     private var gpsBarCount: Int {
-        guard let acc = gpsAccuracyMeters, acc > 0 else { return 6 }
-        if acc <= 6 { return 10 }
-        if acc <= 10 { return 9 }
-        if acc <= 15 { return 8 }
-        if acc <= 22 { return 7 }
-        if acc <= 35 { return 5 }
-        return 3
+        guard let acc = gpsAccuracyMeters, acc > 0 else { return 0 }
+        if acc > 180 { return 0 }
+        if acc > 90 { return 1 }
+        if acc > 55 { return 2 }
+        if acc > 38 { return 3 }
+        if acc > 25 { return 4 }
+        if acc > 18 { return 6 }
+        if acc > 12 { return 7 }
+        if acc > 8 { return 8 }
+        if acc > 5 { return 9 }
+        return 10
+    }
+
+    private var gpsFooterText: String {
+        guard let acc = gpsAccuracyMeters, acc > 0 else { return "LOST" }
+        if acc > 180 { return "LOST" }
+        return "±\(Int(acc.rounded()))m"
     }
 
     private var speedBarCount: Int {
@@ -126,9 +136,9 @@ struct EvaCruiseBackdropView: View {
                 HStack {
                     verticalLedBar(
                         title: "GPS",
-                        footer: gpsAccuracyMeters.map { "±\(Int($0.rounded()))m" } ?? "WAIT",
+                        footer: gpsFooterText,
                         activeCount: gpsBarCount,
-                        accent: evaGreen,
+                        accent: gpsBarCount == 0 ? .red : evaGreen,
                         topAccent: evaPurple
                     )
                     Spacer()
